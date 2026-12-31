@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Version control
+.git/
+
+# Expo temporary files & builds
+.expo/
+dist/
+web-build/
+
+# Logs
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# Native generated folders (CNG project)
+/ios
+/android
+
+# OS temporary files
+.DS_Store
+Thumbs.db

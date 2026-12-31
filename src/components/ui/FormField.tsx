@@ -1,0 +1,169 @@
+/**
+ * src/components/ui/FormField.tsx
+ * Reusable labeled text input for auth forms.
+ */
+
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  StyleSheet,
+  TextInputProps,
+  ViewStyle,
+} from 'react-native';
+import { SymbolView } from 'expo-symbols';
+
+const C = {
+  green:     '#174D3A',
+  border:    '#D8E0D9',
+  bg:        '#FFFFFF',
+  label:     '#374840',
+  input:     '#111E18',
+  muted:     '#8EA89A',
+  error:     '#C0544A',
+  errorBg:   '#FAE8E6',
+  focus:     '#174D3A',
+} as const;
+
+type Props = TextInputProps & {
+  label: string;
+  error?: string;
+  isPassword?: boolean;
+  containerStyle?: ViewStyle;
+};
+
+export function FormField({
+  label,
+  error,
+  isPassword = false,
+  containerStyle,
+  ...rest
+}: Props) {
+  const [focused, setFocused] = useState(false);
+  const [visible, setVisible] = useState(false);
+
+  return (
+    <View style={[styles.container, containerStyle]}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={[
+        styles.inputRow,
+        focused && styles.inputRowFocused,
+        !!error && styles.inputRowError,
+      ]}>
+        <TextInput
+          style={styles.input}
+          placeholderTextColor={C.muted}
+          secureTextEntry={isPassword && !visible}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          autoCapitalize={isPassword ? 'none' : rest.autoCapitalize}
+          autoCorrect={false}
+          {...rest}
+        />
+        {isPassword && (
+          <Pressable
+            onPress={() => setVisible(v => !v)}
+            style={styles.eyeBtn}
+            hitSlop={8}
+          >
+            <SymbolView
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              name={visible
+                ? ({ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' } as any)
+                : ({ ios: 'eye',       android: 'visibility',     web: 'visibility'     } as any)}
+              size={18}
+              tintColor={C.muted}
+            />
+          </Pressable>
+        )}
+      </View>
+      {!!error && <Text style={styles.errorText}>{error}</Text>}
+    </View>
+  );
+}
+
+export function PrimaryButton({
+  label,
+  onPress,
+  disabled = false,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  style?: ViewStyle;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.btn,
+        disabled && styles.btnDisabled,
+        pressed && styles.btnPressed,
+        style,
+      ]}
+      android_ripple={{ color: 'rgba(255,255,255,0.15)' }}
+    >
+      <Text style={styles.btnText}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { marginBottom: 16 },
+  label: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: C.label,
+    marginBottom: 7,
+    letterSpacing: 0.1,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: C.bg,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 50,
+  },
+  inputRowFocused: { borderColor: C.focus },
+  inputRowError: { borderColor: C.error, backgroundColor: C.errorBg },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    color: C.input,
+    paddingVertical: 0,
+  },
+  eyeBtn: { paddingLeft: 8, paddingVertical: 4 },
+  errorText: {
+    fontSize: 12,
+    color: C.error,
+    marginTop: 5,
+    marginLeft: 2,
+  },
+  btn: {
+    backgroundColor: '#174D3A',
+    borderRadius: 14,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#174D3A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+  },
+  btnDisabled: { backgroundColor: '#A8C5AE', elevation: 0, shadowOpacity: 0 },
+  btnPressed: { opacity: 0.88 },
+  btnText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.2,
+  },
+});
