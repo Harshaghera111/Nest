@@ -1,7 +1,10 @@
 /**
  * src/store/appState.ts
- * Lightweight mock auth / onboarding state persisted with AsyncStorage.
- * No real backend is connected. All state is local only.
+ * Local app state helpers: onboarding completion, cached resident profile,
+ * and transitional pending-invite storage.
+ *
+ * Authentication itself is owned by Supabase Auth (see src/store/authStore.ts).
+ * This module must not act as a second source of truth for sign-in status.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,19 +12,24 @@ import { setActiveSession } from '@/data/mockData';
 
 const KEYS = {
   onboardingDone: '@nest/onboarding_done',
-  mockSignedIn:   '@nest/mock_signed_in',
-  mockProfile:    '@nest/mock_profile',
-  profilePrefix:  '@nest/profile:',
+  // Legacy keys kept only for cleanup when upgrading existing installs.
+  legacyMockSignedIn: '@nest/mock_signed_in',
+  profile: '@nest/mock_profile',
+  profilePrefix: '@nest/profile:',
+  pendingInviteCode: '@nest/pending_invite_code',
 } as const;
 
-export type MockProfile = {
+export type UserProfile = {
   name: string;
   room: string;
   email: string;
 };
 
+/** @deprecated Use UserProfile. Kept as an alias for existing imports. */
+export type MockProfile = UserProfile;
+
 // In-memory cache for synchronous render lookups
-let activeProfileCache: MockProfile | null = null;
+let activeProfileCache: UserProfile | null = null;
 
 // ─── Reactive Listeners ───────────────────────────────────────────────────────
 
@@ -61,32 +69,23 @@ export async function setOnboardingDone(): Promise<void> {
   notifyAppState();
 }
 
-// ─── Mock auth ────────────────────────────────────────────────────────────────
-
-export async function getMockSignedIn(): Promise<boolean> {
-  try {
-    const v = await AsyncStorage.getItem(KEYS.mockSignedIn);
-    return v === 'true';
-  } catch {
-    return false;
-  }
-}
+// ─── Resident Profile Cache ───────────────────────────────────────────────────
 
 /**
- * Returns currently cached profile synchronously, or fallback.
+ * Returns currently cached profile synchronously, or null.
  */
-export function getCachedProfile(): MockProfile | null {
+export function getCachedProfile(): UserProfile | null {
   return activeProfileCache;
 }
 
 /**
- * Loads the active profile from AsyncStorage or by registered email index.
+ * Loads the active profile from AsyncStorage.
  */
-export async function getMockProfile(): Promise<MockProfile | null> {
+export async function getMockProfile(): Promise<UserProfile | null> {
   try {
-    const v = await AsyncStorage.getItem(KEYS.mockProfile);
+    const v = await AsyncStorage.getItem(KEYS.profile);
     if (v) {
-      const parsed = JSON.parse(v) as MockProfile;
+      const parsed = JSON.parse(v) as UserProfile;
       activeProfileCache = parsed;
       return parsed;
     }
@@ -97,13 +96,13 @@ export async function getMockProfile(): Promise<MockProfile | null> {
 }
 
 /**
- * Persists a resident profile both to active session profile key
+ * Persists a resident profile both to active profile key
  * and to account-specific indexed key (@nest/profile:<email>).
  */
-export async function setMockProfile(profile: MockProfile): Promise<void> {
+export async function setMockProfile(profile: UserProfile): Promise<void> {
   activeProfileCache = profile;
   const json = JSON.stringify(profile);
-  const writes = [AsyncStorage.setItem(KEYS.mockProfile, json)];
+  const writes = [AsyncStorage.setItem(KEYS.profile, json)];
   if (profile.email) {
     const accountKey = `${KEYS.profilePrefix}${profile.email.trim().toLowerCase()}`;
     writes.push(AsyncStorage.setItem(accountKey, json));
@@ -113,54 +112,53 @@ export async function setMockProfile(profile: MockProfile): Promise<void> {
 }
 
 /**
- * Sets signed-in status and switches active profile to the account registered
- * for the entered email address.
+ * Clears local auth-derived state on sign-out without touching persisted
+ * machine/session records (the physical machine must remain occupied until
+ * the resident explicitly completes their wash).
  */
-export async function setMockSignedIn(value: boolean, email?: string): Promise<void> {
-  await AsyncStorage.setItem(KEYS.mockSignedIn, value ? 'true' : 'false');
-  if (value) {
-    if (email) {
-      const normalizedEmail = email.trim().toLowerCase();
-      const accountKey = `${KEYS.profilePrefix}${normalizedEmail}`;
-      const savedAccountJson = await AsyncStorage.getItem(accountKey);
-      if (savedAccountJson) {
-        // Load the previously registered profile for this specific resident
-        const profile = JSON.parse(savedAccountJson) as MockProfile;
-        activeProfileCache = profile;
-        await AsyncStorage.setItem(KEYS.mockProfile, JSON.stringify(profile));
-      } else {
-        // Derive friendly display name from email (e.g. "alex.smith@example.com" -> "Alex Smith")
-        const usernamePart = normalizedEmail.split('@')[0] || 'Resident';
-        const derivedName = usernamePart
-          .replace(/[._-]+/g, ' ')
-          .replace(/\b\w/g, (char) => char.toUpperCase());
-
-        const newProfile: MockProfile = {
-          name: derivedName || 'Resident',
-          room: 'Room 204',
-          email: normalizedEmail,
-        };
-        await setMockProfile(newProfile);
-      }
-    }
-  } else {
-    activeProfileCache = null;
+export async function clearLocalAuthState(): Promise<void> {
+  activeProfileCache = null;
+  try {
+    await AsyncStorage.multiRemove([
+      KEYS.legacyMockSignedIn,
+      KEYS.profile,
+      KEYS.pendingInviteCode,
+    ]);
+  } catch {
+    // ignore storage cleanup failures
   }
+  // Clear in-memory active session without releasing machines.
+  setActiveSession(null);
   notifyAppState();
 }
 
+/** @deprecated Use clearLocalAuthState() from authStore.signOutResident(). */
 export async function signOut(): Promise<void> {
-  activeProfileCache = null;
-  // Remove auth credentials and active profile from active storage
-  await AsyncStorage.multiRemove([KEYS.mockSignedIn, KEYS.mockProfile]);
+  await clearLocalAuthState();
+}
 
-  // Clear in-memory session so the signed-out state does not surface any private session.
-  // CRUCIAL:
-  // 1. We do NOT delete the persisted session from AsyncStorage.
-  // 2. We do NOT delete any account-specific profile (@nest/profile:<email>).
-  // 3. We do NOT call endActiveSession() — the physical machine MUST remain occupied!
-  // 4. We do NOT log any completed session history.
-  setActiveSession(null);
+// ─── Pending Invite Code (transitional until property onboarding lands) ──────
 
-  notifyAppState();
+export async function setPendingInviteCode(code: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(KEYS.pendingInviteCode, code.trim());
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function getPendingInviteCode(): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(KEYS.pendingInviteCode);
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingInviteCode(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(KEYS.pendingInviteCode);
+  } catch {
+    // non-fatal
+  }
 }

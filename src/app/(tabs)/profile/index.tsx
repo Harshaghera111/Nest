@@ -19,12 +19,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NestColors } from '@/constants/theme';
 import { getActiveSession, getActiveInventory, type ActiveSession } from '@/data/mockData';
 import {
-  signOut,
   getMockProfile,
   getCachedProfile,
   subscribeAppState,
   type MockProfile,
 } from '@/store/appState';
+import { signOutResident } from '@/store/authStore';
 import { subscribeInventory } from '@/store/inventoryStore';
 import { getCachedSessionHistory, getSessionHistory } from '@/store/sessionHistoryStore';
 
@@ -32,7 +32,7 @@ import { getCachedSessionHistory, getSessionHistory } from '@/store/sessionHisto
 
 function ProfileAvatar({ profile }: { profile: MockProfile | null }) {
   const displayName = profile?.name?.trim() || 'Resident';
-  const displayRoom = profile?.room?.trim() || 'Room 204';
+  const displayRoom = profile?.room?.trim();
   const displayProperty = getActiveInventory().propertyName;
   const initials = displayName.slice(0, 1).toUpperCase();
 
@@ -43,9 +43,11 @@ function ProfileAvatar({ profile }: { profile: MockProfile | null }) {
       </View>
       <Text style={styles.residentName}>{displayName}</Text>
       <Text style={styles.residentProperty}>{displayProperty}</Text>
-      <View style={styles.blockPill}>
-        <Text style={styles.blockPillText}>{displayRoom}</Text>
-      </View>
+      {displayRoom ? (
+        <View style={styles.blockPill}>
+          <Text style={styles.blockPillText}>{displayRoom}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -293,7 +295,7 @@ export default function ProfileScreen() {
                       text: 'Log Out',
                       style: 'destructive',
                       onPress: async () => {
-                        await signOut();
+                        await signOutResident();
                         router.replace('/(auth)/login' as any);
                       },
                     },

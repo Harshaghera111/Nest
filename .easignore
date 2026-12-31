@@ -4,6 +4,12 @@ node_modules/
 # Version control
 .git/
 
+# Local environment / secrets (provide EXPO_PUBLIC_* via EAS env vars)
+.env
+.env*.local
+.env.production
+.env.development
+
 # Expo temporary files & builds
 .expo/
 dist/

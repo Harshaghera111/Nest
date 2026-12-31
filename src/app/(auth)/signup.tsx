@@ -1,6 +1,6 @@
 /**
  * src/app/(auth)/signup.tsx
- * Mock sign-up screen. No real backend — accounts are not created.
+ * Account registration backed by Supabase Auth.
  */
 
 import React, { useState } from 'react';
@@ -12,19 +12,22 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
-import { setMockProfile } from '@/store/appState';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { signUpWithEmail } from '@/store/authStore';
 
 const C = {
   green:  '#174D3A',
   cream:  '#FAF6F0',
   text:   '#111E18',
   muted:  '#6B7F74',
+  error:  '#C0544A',
 } as const;
 
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'confirm', string>>;
@@ -52,26 +55,38 @@ export default function SignupScreen() {
   const [password, setPassword] = useState('');
   const [confirm,  setConfirm]  = useState('');
   const [errors,   setErrors]   = useState<Errors>({});
+  const [formError, setFormError] = useState('');
   const [loading,  setLoading]  = useState(false);
 
   function clearErr(key: keyof Errors) {
     setErrors(e => ({ ...e, [key]: undefined }));
+    setFormError('');
   }
 
   async function handleCreate() {
     const errs = validate(name, email, password, confirm);
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setErrors({});
+    setFormError('');
     setLoading(true);
-    // MOCK: Simulate creation delay. Save basic profile so subsequent steps preserve identity.
-    await new Promise(r => setTimeout(r, 700));
-    await setMockProfile({
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      room: '',
-    });
+    const result = await signUpWithEmail(email, password, name);
     setLoading(false);
-    // Navigate to join PG step
+
+    if (!result.success) {
+      setFormError(result.message);
+      return;
+    }
+
+    if (result.needsEmailConfirmation) {
+      Alert.alert(
+        'Confirm your email',
+        'We sent a confirmation link to your email address. Open it, then return here and sign in.',
+        [{ text: 'OK', onPress: () => router.replace('/(auth)/login' as any) }],
+      );
+      return;
+    }
+
+    // Authenticated: continue with PG onboarding.
     router.push('/(auth)/join-pg' as any);
   }
 
@@ -95,6 +110,15 @@ export default function SignupScreen() {
           <Text style={s.title}>Create account</Text>
           <Text style={s.subtitle}>Join your PG community on Nest.</Text>
 
+          {!isSupabaseConfigured && (
+            <View style={s.configBanner}>
+              <Text style={s.configBannerText}>
+                Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and
+                EXPO_PUBLIC_SUPABASE_ANON_KEY to your environment and rebuild.
+              </Text>
+            </View>
+          )}
+
           <View style={s.form}>
             <FormField
               label="Full Name"
@@ -103,6 +127,8 @@ export default function SignupScreen() {
               onChangeText={t => { setName(t); clearErr('name'); }}
               error={errors.name}
               autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
             />
             <FormField
               label="Email"
@@ -112,6 +138,8 @@ export default function SignupScreen() {
               error={errors.email}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
             />
             <FormField
               label="Password"
@@ -119,6 +147,8 @@ export default function SignupScreen() {
               value={password}
               onChangeText={t => { setPassword(t); clearErr('password'); }}
               error={errors.password}
+              autoComplete="new-password"
+              textContentType="newPassword"
               isPassword
             />
             <FormField
@@ -127,19 +157,19 @@ export default function SignupScreen() {
               value={confirm}
               onChangeText={t => { setConfirm(t); clearErr('confirm'); }}
               error={errors.confirm}
+              autoComplete="new-password"
+              textContentType="newPassword"
               isPassword
             />
           </View>
+
+          {formError ? <Text style={s.formError}>{formError}</Text> : null}
 
           <PrimaryButton
             label={loading ? 'Creating account…' : 'Create Account'}
             onPress={handleCreate}
             disabled={loading}
           />
-
-          <Text style={s.mockNote}>
-            ⓘ  Mock sign-up — no account is created on a server.
-          </Text>
 
           <View style={s.switchRow}>
             <Text style={s.switchText}>Already have an account? </Text>
@@ -171,20 +201,31 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   subtitle: { fontSize: 15, color: C.muted, marginBottom: 28 },
+  configBanner: {
+    backgroundColor: '#FAE8E6',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: C.error + '40',
+  },
+  configBannerText: {
+    fontSize: 12,
+    color: C.error,
+    lineHeight: 18,
+  },
   form: { marginBottom: 8 },
-  mockNote: {
-    fontSize: 11,
-    color: C.muted,
-    textAlign: 'center',
-    marginTop: 12,
-    marginBottom: 24,
-    fontStyle: 'italic',
-    lineHeight: 16,
+  formError: {
+    fontSize: 13,
+    color: C.error,
+    marginBottom: 12,
+    lineHeight: 18,
   },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 24,
   },
   switchText: { fontSize: 14, color: C.muted },
   switchLink: { fontSize: 14, fontWeight: '700', color: C.green },

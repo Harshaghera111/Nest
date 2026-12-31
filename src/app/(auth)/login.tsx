@@ -1,6 +1,6 @@
 /**
  * src/app/(auth)/login.tsx
- * Mock login screen. No real backend — credentials are not verified.
+ * Sign-in screen backed by Supabase Auth.
  */
 
 import React, { useState } from 'react';
@@ -19,7 +19,8 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
-import { setMockSignedIn } from '@/store/appState';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { sendPasswordResetEmail, signInWithEmail } from '@/store/authStore';
 
 const C = {
   green:  '#174D3A',
@@ -45,18 +46,44 @@ export default function LoginScreen() {
   const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors]     = useState<{ email?: string; password?: string }>({});
+  const [formError, setFormError] = useState('');
   const [loading, setLoading]   = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   async function handleSignIn() {
     const errs = validate(email, password);
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setErrors({});
+    setFormError('');
     setLoading(true);
-    // MOCK: Simulate a brief network delay. Store email into profile for session isolation.
-    await new Promise(r => setTimeout(r, 800));
-    await setMockSignedIn(true, email.trim().toLowerCase());
+    const result = await signInWithEmail(email, password);
     setLoading(false);
+    if (!result.success) {
+      setFormError(result.message);
+      return;
+    }
     router.replace('/(tabs)' as any);
+  }
+
+  async function handleForgotPassword() {
+    const trimmed = email.trim();
+    if (!trimmed || !/\S+@\S+\.\S+/.test(trimmed)) {
+      setErrors(e => ({ ...e, email: 'Enter your email above first, then tap Forgot password.' }));
+      return;
+    }
+    if (resetting) return;
+    setResetting(true);
+    setFormError('');
+    const result = await sendPasswordResetEmail(trimmed);
+    setResetting(false);
+    if (result.success) {
+      Alert.alert(
+        'Check your email',
+        'If an account exists for this address, we sent a password reset link.',
+      );
+    } else {
+      setFormError(result.message);
+    }
   }
 
   return (
@@ -83,32 +110,51 @@ export default function LoginScreen() {
           <Text style={s.title}>Welcome back</Text>
           <Text style={s.subtitle}>Sign in to manage your laundry.</Text>
 
+          {!isSupabaseConfigured && (
+            <View style={s.configBanner}>
+              <Text style={s.configBannerText}>
+                Supabase is not configured. Add EXPO_PUBLIC_SUPABASE_URL and
+                EXPO_PUBLIC_SUPABASE_ANON_KEY to your environment and rebuild.
+              </Text>
+            </View>
+          )}
+
           {/* Form */}
           <View style={s.form}>
             <FormField
               label="Email"
               placeholder="you@example.com"
               value={email}
-              onChangeText={t => { setEmail(t); setErrors(e => ({ ...e, email: undefined })); }}
+              onChangeText={t => { setEmail(t); setErrors(e => ({ ...e, email: undefined })); setFormError(''); }}
               error={errors.email}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
             />
             <FormField
               label="Password"
               placeholder="••••••••"
               value={password}
-              onChangeText={t => { setPassword(t); setErrors(e => ({ ...e, password: undefined })); }}
+              onChangeText={t => { setPassword(t); setErrors(e => ({ ...e, password: undefined })); setFormError(''); }}
               error={errors.password}
+              autoComplete="password"
+              textContentType="password"
               isPassword
             />
 
+            {formError ? <Text style={s.formError}>{formError}</Text> : null}
+
             {/* Forgot password */}
             <Pressable
-              onPress={() => Alert.alert('Forgot Password', 'Password reset will be available once the backend is connected.')}
+              onPress={handleForgotPassword}
               style={s.forgotBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Forgot password"
             >
-              <Text style={s.forgotText}>Forgot password?</Text>
+              <Text style={s.forgotText}>
+                {resetting ? 'Sending reset link…' : 'Forgot password?'}
+              </Text>
             </Pressable>
           </View>
 
@@ -118,11 +164,6 @@ export default function LoginScreen() {
             onPress={handleSignIn}
             disabled={loading}
           />
-
-          {/* Mock disclaimer */}
-          <Text style={s.mockNote}>
-            ⓘ  Mock sign-in — any valid-looking email and password will work.
-          </Text>
 
           {/* Sign up link */}
           <View style={s.switchRow}>
@@ -171,22 +212,34 @@ const s = StyleSheet.create({
     marginBottom: 6,
   },
   subtitle: { fontSize: 15, color: C.muted, marginBottom: 28 },
-  form: { marginBottom: 8 },
-  forgotBtn: { alignSelf: 'flex-end', marginTop: -4, marginBottom: 20 },
-  forgotText: { fontSize: 13, fontWeight: '600', color: C.green },
-  mockNote: {
-    fontSize: 11,
-    color: C.muted,
-    textAlign: 'center',
-    marginTop: 12,
-    marginBottom: 28,
-    lineHeight: 16,
-    fontStyle: 'italic',
+  configBanner: {
+    backgroundColor: '#FAE8E6',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: C.error + '40',
   },
+  configBannerText: {
+    fontSize: 12,
+    color: C.error,
+    lineHeight: 18,
+  },
+  form: { marginBottom: 8 },
+  formError: {
+    fontSize: 13,
+    color: C.error,
+    marginTop: 4,
+    marginBottom: 8,
+    lineHeight: 18,
+  },
+  forgotBtn: { alignSelf: 'flex-end', marginTop: 4, marginBottom: 20 },
+  forgotText: { fontSize: 13, fontWeight: '600', color: C.green },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 24,
   },
   switchText: { fontSize: 14, color: C.muted },
   switchLink: { fontSize: 14, fontWeight: '700', color: C.green },

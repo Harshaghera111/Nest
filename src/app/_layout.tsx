@@ -3,9 +3,8 @@
  * Root layout — renders a Stack that covers all route groups.
  * Enforces onboarding and authentication guards across route transitions.
  *
- * Authentication is now backed by Supabase Auth.
- * supabase.auth.getSession() is the source of truth for the signed-in state.
- * subscribeAppState() is retained for reactive inventory / profile updates.
+ * Authentication is owned by Supabase Auth:
+ * supabase.auth.getSession() is the single source of truth for signed-in state.
  */
 
 import { useEffect, useState } from 'react';
@@ -13,10 +12,10 @@ import { View, StyleSheet } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 
-import { getOnboardingDone, subscribeAppState } from '@/store/appState';
-import { restoreSession } from '@/store/authStore';
+import { getOnboardingDone, getCachedProfile, clearLocalAuthState } from '@/store/appState';
+import { restoreSession, syncProfileFromSession } from '@/store/authStore';
 import { initActiveSession } from '@/store/inventoryStore';
-import { supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,50 +27,88 @@ export default function RootLayout() {
   const router = useRouter();
 
   useEffect(() => {
+    let mounted = true;
+
     async function loadState() {
       try {
-        const [done, authed] = await Promise.all([
-          getOnboardingDone(),
-          restoreSession(),
-          initActiveSession(),
-        ]);
+        const done = await getOnboardingDone();
+        // Restore the Supabase session first so the profile is hydrated before
+        // the local active-session rehydration checks the authenticated user.
+        const authed = await restoreSession();
+        await initActiveSession();
+        if (!mounted) return;
         setOnboardingDone(done);
         setSignedIn(authed);
       } catch (err) {
         console.warn('[RootLayout] Error reading appState:', err);
+        if (!mounted) return;
         setOnboardingDone(false);
         setSignedIn(false);
       } finally {
-        setIsReady(true);
-        SplashScreen.hideAsync().catch(() => {});
+        if (mounted) {
+          setIsReady(true);
+          SplashScreen.hideAsync().catch(() => {});
+        }
       }
     }
 
     loadState();
 
-    // React to Supabase auth state changes (sign-in, sign-out, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSignedIn(!!session);
-      },
-    );
+    if (!isSupabaseConfigured) {
+      return () => {
+        mounted = false;
+      };
+    }
 
-    // React to local profile / inventory updates (e.g. profile edits)
-    const unsubscribeLocal = subscribeAppState(() => {
-      loadState();
+    // React to Supabase auth state changes (sign-in, sign-out, token refresh)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'INITIAL_SESSION') return;
+
+      if (event === 'SIGNED_OUT' || !session) {
+        if (event === 'SIGNED_OUT') {
+          // Defer work: supabase-js advises against awaiting Supabase calls
+          // directly inside the auth callback.
+          setTimeout(async () => {
+            await clearLocalAuthState();
+            if (mounted) setSignedIn(false);
+          }, 0);
+        }
+        return;
+      }
+
+      const authSession = session;
+      setTimeout(async () => {
+        if (!mounted || !authSession) return;
+        try {
+          // Avoid redundant profile fetches when authStore already hydrated this user.
+          const cached = getCachedProfile();
+          const sessionEmail = (authSession.user.email || '').trim().toLowerCase();
+          if (!cached || cached.email.trim().toLowerCase() !== sessionEmail) {
+            await syncProfileFromSession(authSession);
+          }
+          await initActiveSession();
+          if (mounted) setSignedIn(true);
+        } catch (err) {
+          console.warn('[RootLayout] Auth state sync failed:', err);
+        }
+      }, 0);
     });
 
     return () => {
+      mounted = false;
       subscription.unsubscribe();
-      unsubscribeLocal();
     };
   }, []);
 
   useEffect(() => {
     if (!isReady) return;
 
-    const inAuthGroup = segments[0] === '(auth)';
-    const inOnboarding = segments[0] === 'onboarding';
+    const firstSegment = segments[0];
+    const inAuthGroup = firstSegment === '(auth)';
+    const inOnboarding = firstSegment === 'onboarding';
+    const inTabsGroup = firstSegment === '(tabs)';
 
     if (!onboardingDone) {
       if (!inOnboarding) {
@@ -81,9 +118,12 @@ export default function RootLayout() {
       if (!inAuthGroup) {
         router.replace('/(auth)/login' as any);
       }
-    } else {
-      // Authenticated returning resident: if sitting at an auth/onboarding route, go to main tabs
-      if (inOnboarding || inAuthGroup) {
+    } else if (!inTabsGroup) {
+      // Allow post-signup onboarding steps (join-pg, profile-setup) to complete
+      // while authenticated; redirect away from login/signup/onboarding/index.
+      const authStep = inAuthGroup ? segments[1] : undefined;
+      const isPostSignupStep = authStep === 'join-pg' || authStep === 'profile-setup';
+      if (!isPostSignupStep) {
         router.replace('/(tabs)' as any);
       }
     }

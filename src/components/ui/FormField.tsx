@@ -69,7 +69,6 @@ export function FormField({
             hitSlop={8}
           >
             <SymbolView
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               name={visible
                 ? ({ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' } as any)
                 : ({ ios: 'eye',       android: 'visibility',     web: 'visibility'     } as any)}

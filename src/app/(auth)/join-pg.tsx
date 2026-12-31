@@ -1,7 +1,10 @@
 /**
  * src/app/(auth)/join-pg.tsx
  * Enter invitation code or scan QR to join a PG.
- * MOCK: No real code verification.
+ *
+ * Phase 1: captures and stores the invitation code locally. Server-side
+ * invite verification and property membership linking are implemented in
+ * the property-onboarding phase.
  */
 
 import React, { useState } from 'react';
@@ -21,6 +24,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
+import { setPendingInviteCode } from '@/store/appState';
 
 const C = {
   green:     '#174D3A',
@@ -38,11 +42,15 @@ export default function JoinPGScreen() {
   const [loading, setLoading] = useState(false);
 
   async function handleContinue() {
-    if (!code.trim()) { setError('Please enter an invitation code.'); return; }
+    const trimmed = code.trim().toUpperCase();
+    if (!trimmed) { setError('Please enter an invitation code.'); return; }
+    if (trimmed.length < 4) {
+      setError('Enter the full invitation code from your PG admin.');
+      return;
+    }
     setError('');
     setLoading(true);
-    // MOCK: Accept any non-empty code as valid.
-    await new Promise(r => setTimeout(r, 600));
+    await setPendingInviteCode(trimmed);
     setLoading(false);
     router.push('/(auth)/profile-setup' as any);
   }
@@ -66,7 +74,6 @@ export default function JoinPGScreen() {
           {/* Icon */}
           <View style={s.iconBox}>
             <SymbolView
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               name={{ ios: 'house.circle.fill', android: 'home', web: 'home' } as any}
               size={40}
               tintColor={C.green}
@@ -89,7 +96,7 @@ export default function JoinPGScreen() {
           />
 
           <PrimaryButton
-            label={loading ? 'Verifying…' : 'Continue'}
+            label={loading ? 'Saving…' : 'Continue'}
             onPress={handleContinue}
             disabled={loading}
             style={s.continueBtn}
@@ -111,7 +118,6 @@ export default function JoinPGScreen() {
             )}
           >
             <SymbolView
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               name={{ ios: 'qrcode.viewfinder', android: 'qr_code_scanner', web: 'qr_code_scanner' } as any}
               size={36}
               tintColor={C.green}
@@ -121,7 +127,8 @@ export default function JoinPGScreen() {
           </Pressable>
 
           <Text style={s.mockNote}>
-            ⓘ  Mock join — any non-empty code is accepted. No real verification.
+            ⓘ  Your invitation code is saved on this device. Server-side
+            verification and property linking will be enabled with property onboarding.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

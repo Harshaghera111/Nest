@@ -13,7 +13,6 @@ import {
   ScrollView,
   Dimensions,
   Platform,
-  type ScrollView as RNScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -149,16 +148,14 @@ async function finish() {
 }
 
 export default function OnboardingScreen() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const scrollRef = useRef<any>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [page, setPage] = useState(0);
   const isLast = page === PAGES.length - 1;
 
   function goNext() {
     if (isLast) { finish(); return; }
     const next = page + 1;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (scrollRef.current as any)?.scrollTo({ x: next * SW, animated: true });
+    scrollRef.current?.scrollTo({ x: next * SW, animated: true });
     setPage(next);
   }
 

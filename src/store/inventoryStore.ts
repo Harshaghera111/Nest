@@ -18,7 +18,7 @@ import {
   registerScenarioChangeCallback,
 } from '@/data/mockData';
 import { addSessionToHistory, CompletedSession } from '@/store/sessionHistoryStore';
-import { getMockProfile, getMockSignedIn } from '@/store/appState';
+import { getMockProfile } from '@/store/appState';
 
 const STORAGE_PREFIX = '@nest/inventory/';
 const SESSION_STORAGE_KEY = '@nest/active_session';
@@ -72,17 +72,16 @@ const initializedProperties = new Set<string>();
  */
 export async function initActiveSession(): Promise<ActiveSession | null> {
   try {
-    const isSignedIn = await getMockSignedIn();
-    if (!isSignedIn) {
+    // Auth is owned by Supabase; profile cache is hydrated from the restored session.
+    const currentProfile = await getMockProfile();
+    const currentEmail = currentProfile?.email?.trim().toLowerCase() || '';
+    if (!currentEmail) {
       // User is logged out. Do not load or surface any active session in memory.
       // But we preserve the session persisted in AsyncStorage!
       setActiveSession(null);
       notifyListeners();
       return null;
     }
-
-    const currentProfile = await getMockProfile();
-    const currentEmail = currentProfile?.email?.trim().toLowerCase() || '';
 
     const raw = await AsyncStorage.getItem(SESSION_STORAGE_KEY);
     if (raw) {

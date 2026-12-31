@@ -1,7 +1,8 @@
 /**
  * src/app/(auth)/profile-setup.tsx
- * Optional profile setup: name and room number.
- * On completion, saves mock profile and navigates to main app.
+ * Post-signup profile setup: name and room number.
+ * Persists to the authenticated resident's Supabase profile (best effort)
+ * and local profile cache, then enters the main app.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -13,13 +14,15 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
-import { setMockSignedIn, setMockProfile, getMockProfile } from '@/store/appState';
+import { getCachedProfile, getMockProfile } from '@/store/appState';
+import { completeProfileSetup } from '@/store/authStore';
 
 const C = {
   green:      '#174D3A',
@@ -33,16 +36,19 @@ const C = {
 } as const;
 
 export default function ProfileSetupScreen() {
-  const [name,    setName]    = useState('');
-  const [room,    setRoom]    = useState('');
+  const [name,    setName]    = useState(() => getCachedProfile()?.name || '');
+  const [room,    setRoom]    = useState(() => getCachedProfile()?.room || '');
   const [errors,  setErrors]  = useState<{ name?: string }>({});
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Prepopulate name if provided during signup
+    // Prepopulate from cached/auth profile if it loads after first render.
     getMockProfile().then((p) => {
       if (p?.name) {
         setName((prev) => (prev ? prev : p.name));
+      }
+      if (p?.room) {
+        setRoom((prev) => (prev ? prev : p.room));
       }
     });
   }, []);
@@ -54,11 +60,12 @@ export default function ProfileSetupScreen() {
     }
     setErrors({});
     setLoading(true);
-    const existing = await getMockProfile();
-    const resolvedEmail = existing?.email || '';
-    await setMockProfile({ name: name.trim(), room: room.trim(), email: resolvedEmail });
-    await setMockSignedIn(true, resolvedEmail);
+    const result = await completeProfileSetup(name, room);
     setLoading(false);
+    if (!result.success) {
+      Alert.alert('Unable to save profile', result.message);
+      return;
+    }
     router.replace('/(tabs)' as any);
   }
 
@@ -84,7 +91,10 @@ export default function ProfileSetupScreen() {
           </View>
 
           {/* Avatar placeholder */}
-          <Pressable style={s.avatarWrap}>
+          <Pressable
+            style={s.avatarWrap}
+            onPress={() => Alert.alert('Profile photo', 'Profile photo upload is coming soon.')}
+          >
             <View style={s.avatar}>
               <Text style={s.avatarInitial}>{initials}</Text>
             </View>
@@ -107,6 +117,8 @@ export default function ProfileSetupScreen() {
               onChangeText={t => { setName(t); setErrors({}); }}
               error={errors.name}
               autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
             />
             <FormField
               label="Room Number (optional)"
@@ -126,10 +138,9 @@ export default function ProfileSetupScreen() {
           {/* Skip */}
           <Pressable
             style={s.skipBtn}
-            onPress={async () => {
-              await setMockSignedIn(true);
-              router.replace('/(tabs)' as any);
-            }}
+            onPress={() => router.replace('/(tabs)' as any)}
+            accessibilityRole="button"
+            accessibilityLabel="Skip profile setup"
           >
             <Text style={s.skipText}>Skip for now</Text>
           </Pressable>
