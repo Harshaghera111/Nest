@@ -199,6 +199,7 @@ export default function ProfileScreen() {
   };
 
   const activePropertyName = property?.propertyName || 'No property yet';
+  const canManageProperty = property?.role === 'owner' || property?.role === 'admin';
 
   const handlePropertyPress = () => {
     if (!property) {
@@ -293,6 +294,20 @@ export default function ProfileScreen() {
             />
           </View>
         </View>
+
+        {canManageProperty && (
+          <View style={styles.settingsGroup}>
+            <Text style={styles.settingsGroupLabel}>MANAGEMENT</Text>
+            <View style={styles.settingsCard}>
+              <SettingsRow
+                icon="🛠️"
+                label="Owner Tools"
+                value={property?.role === 'owner' ? 'Owner' : 'Admin'}
+                onPress={() => router.push('/profile/owner-tools' as any)}
+              />
+            </View>
+          </View>
+        )}
 
         <View style={styles.settingsGroup}>
           <Text style={styles.settingsGroupLabel}>ACCOUNT</Text>
@@ -424,8 +439,8 @@ export default function ProfileScreen() {
           <Text style={styles.footerLogo}>🌿 Nest</Text>
           <Text style={styles.footerVersion}>Version 1.0.0 · Shared Laundry</Text>
           <Text style={styles.footerDisclaimer}>
-            Shared laundry management for PG residents. Drying spaces remain demo data until
-            backend support is added.
+            Shared laundry, memberships, and live updates use Supabase. Drying spaces remain demo
+            data until backend support is added.
           </Text>
         </View>
 

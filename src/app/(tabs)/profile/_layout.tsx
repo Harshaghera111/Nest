@@ -10,6 +10,7 @@ export default function ProfileLayout() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="history" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="owner-tools" options={{ animation: 'slide_from_right' }} />
     </Stack>
   );
 }

@@ -537,6 +537,45 @@ After loading the persisted JSON and calling `setActiveSession(parsed)`, the fun
 | `npx tsc --noEmit` | `0` | ✅ Passed | 0 TypeScript errors |
 | `npx expo lint` | `0` | ✅ Passed | 0 errors, 7 pre-existing warnings in untouched templates |
 
+---
+
+## 16. Phase 04 — Realtime Sync & Owner/Admin Tools
+
+### 1. Database Migration
+- **`supabase/migrations/20270101000006_phase4_realtime_and_admin_tools.sql`** (requires manual execution in Supabase SQL Editor):
+  - Enables Supabase Realtime publication for `public.machines`, `public.wash_sessions`, `public.property_members`, and `public.invite_codes`.
+  - Sets `REPLICA IDENTITY FULL` on those tables so DELETE events include `property_id` for filtered client subscriptions.
+  - Adds owner/admin RPCs:
+    - `revoke_invite_code(p_invite_id)` — idempotent invite revocation.
+    - `list_property_members(p_property_id)` — safe owner/admin-only projection of member profiles + active-session flag.
+    - `update_property_member_role(p_property_id, p_user_id, p_role)` — owner-only resident/admin role changes; owner role immutable.
+    - `remove_property_member(p_property_id, p_user_id)` — owner/admin removal with owner, admin-vs-admin, self-removal, and active-wash guards.
+
+### 2. Client Features
+- **`src/store/realtimeStore.ts`**:
+  - Single active-property Supabase Realtime channel for machines, wash sessions, and memberships.
+  - Debounced refreshes into the existing server-backed inventory, active session, history, and workspace stores.
+  - Foreground refresh fallback catches missed events; channel stops on sign-out and switches with the active property.
+  - Never mutates machine/session state directly — completion stays explicit.
+- **`src/store/propertyAdminStore.ts`**:
+  - Loads invites, members, and active sessions for Owner Tools.
+  - Wraps Phase 4 RPCs plus `owner_complete_wash_session` for stuck-wash recovery.
+- **`src/app/(tabs)/profile/owner-tools.tsx`** + route in `profile/_layout.tsx`:
+  - Owner/admin-only screen reachable from Profile → Management → Owner Tools.
+  - Create resident/admin invite codes (24h / 7d / no expiry), share/revoke, view invite status/uses.
+  - View members, promote/demote resident ↔ admin (owner only), remove members (guards shown).
+  - View active wash sessions and force-complete stuck sessions.
+- **Realtime indicator** on the Laundry Room header: shows `Live updates` only when the Realtime channel is subscribed, `Connecting…` while connecting, and `Updates on refresh` as the fallback.
+- Profile footer now clarifies that laundry, memberships, and live updates use Supabase while drying spaces remain demo-only.
+
+### 3. Verification Results (Phase 4)
+- Temporary PGlite validation (`test-phase4.mjs`): migration applied twice successfully (idempotent); publication membership and replica identity verified; all RPC permission, role, invite revocation, owner protection, active-session removal guard, and grant assertions passed.
+- `npx tsc --noEmit` ✅
+- `npx expo lint` ✅
+- `npx expo-doctor` ✅ 20/20 checks passed
+- `npx expo export --platform web` ✅
+- Live Supabase Realtime/owner-tool runtime testing requires applying the Phase 4 migration and testing with signed-in devices; not yet performed.
+
 
 
 

@@ -14,6 +14,11 @@ import {
   type InventoryLoadStatus,
 } from '@/store/inventoryStore';
 import {
+  getRealtimeState,
+  subscribeRealtime,
+  type RealtimeState,
+} from '@/store/realtimeStore';
+import {
   getWorkspaceState,
   initializeWorkspace,
   subscribeWorkspace,
@@ -60,4 +65,8 @@ export function usePropertyInventory(
   }, [pid]);
 
   return snapshot;
+}
+
+export function useRealtimeState(): RealtimeState {
+  return useSyncExternalStore(subscribeRealtime, getRealtimeState, getRealtimeState);
 }

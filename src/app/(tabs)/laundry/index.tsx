@@ -14,7 +14,7 @@ import { Image } from 'expo-image';
 
 import { NestColors } from '@/constants/theme';
 import { Machine } from '@/data/mockData';
-import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
+import { usePropertyInventory, useRealtimeState, useWorkspace } from '@/hooks/useActiveProperty';
 import { initPropertyInventory } from '@/store/inventoryStore';
 import { refreshWorkspace } from '@/store/workspaceStore';
 
@@ -112,6 +112,19 @@ function LaundryHeader({
   const available = machines.filter((m) => m.status === 'available').length;
   const occupied = machines.filter((m) => m.status === 'occupied').length;
   const maintenance = machines.filter((m) => m.status === 'maintenance').length;
+  const realtime = useRealtimeState();
+  const syncLabel =
+    realtime.status === 'connected'
+      ? 'Live updates'
+      : realtime.status === 'connecting'
+        ? 'Connecting…'
+        : 'Updates on refresh';
+  const syncDotColor =
+    realtime.status === 'connected'
+      ? NestColors.available
+      : realtime.status === 'connecting'
+        ? NestColors.accent
+        : NestColors.maintenance;
 
   const propertySubtitle = `${propertyName} · ${location}`;
 
@@ -170,9 +183,15 @@ function LaundryHeader({
               {total === 0 ? 'No machines registered' : `Live ${location} capacity`}
             </Text>
           </View>
-          <View style={styles.openPill}>
-            <View style={styles.openPillDot} />
-            <Text style={styles.openPillText}>Open 24/7</Text>
+          <View style={styles.headerStatusCol}>
+            <View style={styles.openPill}>
+              <View style={styles.openPillDot} />
+              <Text style={styles.openPillText}>Open 24/7</Text>
+            </View>
+            <View style={styles.syncPill}>
+              <View style={[styles.syncPillDot, { backgroundColor: syncDotColor }]} />
+              <Text style={styles.syncPillText}>{syncLabel}</Text>
+            </View>
           </View>
         </View>
 
@@ -888,6 +907,29 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  headerStatusCol: {
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  syncPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    gap: 5,
+  },
+  syncPillDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+  },
+  syncPillText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: 'rgba(255, 255, 255, 0.9)',
   },
   progressBar: {
     height: 6,

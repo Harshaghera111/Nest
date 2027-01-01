@@ -15,7 +15,13 @@ import * as SplashScreen from 'expo-splash-screen';
 import { getOnboardingDone, getCachedProfile, clearLocalAuthState } from '@/store/appState';
 import { restoreSession, syncProfileFromSession } from '@/store/authStore';
 import { initActiveSession } from '@/store/inventoryStore';
-import { clearWorkspace, initializeWorkspace } from '@/store/workspaceStore';
+import { startRealtimeSync, stopRealtimeSync } from '@/store/realtimeStore';
+import {
+  clearWorkspace,
+  getWorkspaceState,
+  initializeWorkspace,
+  subscribeWorkspace,
+} from '@/store/workspaceStore';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
@@ -111,6 +117,35 @@ export default function RootLayout() {
       subscription.unsubscribe();
     };
   }, []);
+
+  // Keep the active-property Realtime channel aligned with sign-in and the
+  // selected workspace. Stops on sign-out and cleans up on unmount.
+  useEffect(() => {
+    if (!signedIn || !isSupabaseConfigured) {
+      stopRealtimeSync();
+      return;
+    }
+
+    let currentPropertyId: string | null = null;
+    const syncRealtimeScope = () => {
+      const workspace = getWorkspaceState();
+      const nextPropertyId =
+        workspace.status === 'ready' && workspace.property
+          ? workspace.property.propertyId
+          : null;
+      if (nextPropertyId === currentPropertyId) return;
+      currentPropertyId = nextPropertyId;
+      startRealtimeSync(nextPropertyId);
+    };
+
+    syncRealtimeScope();
+    const unsubscribe = subscribeWorkspace(syncRealtimeScope);
+
+    return () => {
+      unsubscribe();
+      stopRealtimeSync();
+    };
+  }, [signedIn]);
 
   useEffect(() => {
     if (!isReady) return;
