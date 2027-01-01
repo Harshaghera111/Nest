@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { getOnboardingDone, getCachedProfile, clearLocalAuthState } from '@/store/appState';
 import { restoreSession, syncProfileFromSession } from '@/store/authStore';
 import { initActiveSession } from '@/store/inventoryStore';
+import { clearWorkspace, initializeWorkspace } from '@/store/workspaceStore';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 SplashScreen.preventAutoHideAsync();
@@ -32,10 +33,15 @@ export default function RootLayout() {
     async function loadState() {
       try {
         const done = await getOnboardingDone();
-        // Restore the Supabase session first so the profile is hydrated before
-        // the local active-session rehydration checks the authenticated user.
+        // Restore the Supabase session first so profile/workspace data is
+        // hydrated for the authenticated user before screens render.
         const authed = await restoreSession();
-        await initActiveSession();
+        if (authed) {
+          // Do not block the splash screen on network data; dashboard/laundry
+          // subscribe to workspace + inventory stores and render loading states.
+          initializeWorkspace().catch(() => {});
+          initActiveSession().catch(() => {});
+        }
         if (!mounted) return;
         setOnboardingDone(done);
         setSignedIn(authed);
@@ -71,6 +77,7 @@ export default function RootLayout() {
           // Defer work: supabase-js advises against awaiting Supabase calls
           // directly inside the auth callback.
           setTimeout(async () => {
+            await clearWorkspace();
             await clearLocalAuthState();
             if (mounted) setSignedIn(false);
           }, 0);
@@ -88,7 +95,10 @@ export default function RootLayout() {
           if (!cached || cached.email.trim().toLowerCase() !== sessionEmail) {
             await syncProfileFromSession(authSession);
           }
-          await initActiveSession();
+          await Promise.all([
+            initializeWorkspace({ force: true }).catch(() => {}),
+            initActiveSession().catch(() => {}),
+          ]);
           if (mounted) setSignedIn(true);
         } catch (err) {
           console.warn('[RootLayout] Auth state sync failed:', err);

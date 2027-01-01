@@ -6,7 +6,6 @@
 
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -17,9 +16,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NestColors } from '@/constants/theme';
-import { getActiveInventory } from '@/data/mockData';
-import { subscribeInventory } from '@/store/inventoryStore';
-import { CompletedSession, getSessionHistory, getCachedSessionHistory } from '@/store/sessionHistoryStore';
+import { useWorkspace } from '@/hooks/useActiveProperty';
+import { useSessionHistory } from '@/hooks/useSessionHistory';
+import {
+  CompletedSession,
+  getSessionHistory,
+} from '@/store/sessionHistoryStore';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -112,38 +114,17 @@ function EmptyState({ propertyName }: { propertyName: string }) {
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
 export default function UsageHistoryScreen() {
-  const inventory = getActiveInventory();
-  const [history, setHistory] = useState<CompletedSession[]>(
-    () => getCachedSessionHistory(inventory.propertyId)
-  );
-  const [loading, setLoading] = useState(true);
+  const workspace = useWorkspace();
+  const property = workspace.property;
+  const propertyId = property?.propertyId ?? '';
+  const { history, status, error } = useSessionHistory(propertyId);
 
-  // Load from AsyncStorage on mount and whenever inventory changes
-  useEffect(() => {
-    let cancelled = false;
-    const propId = getActiveInventory().propertyId;
-
-    getSessionHistory(propId)
-      .then((data) => {
-        if (!cancelled) {
-          setHistory(data);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    const unsub = subscribeInventory(() => {
-      const id = getActiveInventory().propertyId;
-      setHistory(getCachedSessionHistory(id));
-    });
-
-    return () => {
-      cancelled = true;
-      unsub();
-    };
-  }, []);
+  // Show cached rows instantly; only show the loader when nothing is cached yet.
+  const loading = history.length === 0 && (status === 'idle' || status === 'loading');
+  const errorMessage =
+    status === 'error'
+      ? error || 'Could not load session history. Please check your connection and try again.'
+      : null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -163,29 +144,55 @@ export default function UsageHistoryScreen() {
         <View style={{ width: 36 }} />
       </View>
 
-      {loading ? (
+      {!property ? (
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>
+            {workspace.status === 'error'
+              ? workspace.error || 'Could not load your property.'
+              : workspace.status === 'no_property'
+                ? 'Join a property to see wash history.'
+                : 'Loading property…'}
+          </Text>
+        </View>
+      ) : loading ? (
         <View style={styles.loadingContainer}>
           <Text style={styles.loadingText}>Loading…</Text>
         </View>
       ) : (
-        <FlatList
-          data={history}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index }) => <SessionRow item={item} index={index} />}
-          contentContainerStyle={[
-            styles.listContent,
-            history.length === 0 && styles.listContentEmpty,
-          ]}
-          ListEmptyComponent={<EmptyState propertyName={inventory.propertyName} />}
-          ListHeaderComponent={
-            history.length > 0 ? (
-              <Text style={styles.listSubtitle}>
-                {history.length} session{history.length !== 1 ? 's' : ''} · {inventory.propertyName}
-              </Text>
-            ) : undefined
-          }
-          showsVerticalScrollIndicator={false}
-        />
+        <>
+          {errorMessage && (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
+              <Pressable
+                style={styles.retryBtn}
+                onPress={() => {
+                  getSessionHistory(propertyId).catch(() => {});
+                }}
+              >
+                <Text style={styles.retryBtnText}>Retry</Text>
+              </Pressable>
+            </View>
+          )}
+          <FlatList
+            data={history}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item, index }) => <SessionRow item={item} index={index} />}
+            contentContainerStyle={[
+              styles.listContent,
+              history.length === 0 && styles.listContentEmpty,
+            ]}
+            ListEmptyComponent={<EmptyState propertyName={property.propertyName} />}
+            ListHeaderComponent={
+              history.length > 0 ? (
+                <Text style={styles.listSubtitle}>
+                  {history.length} session{history.length !== 1 ? 's' : ''} ·{' '}
+                  {property.propertyName}
+                </Text>
+              ) : undefined
+            }
+            showsVerticalScrollIndicator={false}
+          />
+        </>
       )}
     </SafeAreaView>
   );
@@ -223,6 +230,33 @@ const styles = StyleSheet.create({
     color: NestColors.darkText,
     letterSpacing: -0.2,
   },
+
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    backgroundColor: '#FEF3C7',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#92400E',
+    lineHeight: 17,
+  },
+  retryBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+  },
+  retryBtnText: { fontSize: 12, fontWeight: '700', color: '#92400E' },
 
   // List
   listContent: {

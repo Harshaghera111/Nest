@@ -13,7 +13,11 @@ import { router } from 'expo-router';
 
 import { NestColors } from '@/constants/theme';
 import { getActiveSession, ActiveSession } from '@/data/mockData';
-import { endActiveSession, subscribeInventory } from '@/store/inventoryStore';
+import {
+  endActiveSession,
+  refreshActiveSession,
+  subscribeInventory,
+} from '@/store/inventoryStore';
 
 // ─── Simpler Linear Progress (fallback visual) ────────────────────────────────
 
@@ -113,11 +117,15 @@ function NoSessionView() {
 
 export default function SessionScreen() {
   const [session, setSession] = useState<ActiveSession | null>(() => getActiveSession());
+  const [isEnding, setIsEnding] = useState(false);
 
   useEffect(() => {
     const unsub = subscribeInventory(() => {
       setSession(getActiveSession());
     });
+
+    // Reconcile with the server when opening the screen.
+    refreshActiveSession().catch(() => {});
 
     // Update real elapsed time every 15 seconds while viewing active session
     const timer = setInterval(() => {
@@ -131,7 +139,7 @@ export default function SessionScreen() {
   }, []);
 
   function handleEndSession() {
-    if (!session) return;
+    if (!session || isEnding) return;
     Alert.alert(
       'Complete Wash Session?',
       'Have you collected your laundry from the machine? Marking this complete will release the machine in the app for other residents.',
@@ -141,7 +149,17 @@ export default function SessionScreen() {
           text: 'Mark as Complete',
           style: 'default',
           onPress: async () => {
-            await endActiveSession();
+            if (isEnding) return;
+            setIsEnding(true);
+            const result = await endActiveSession();
+            setIsEnding(false);
+            if (!result.success) {
+              Alert.alert(
+                'Unable to Complete Session',
+                result.error || 'Please check your connection and try again. Your session is still active.',
+              );
+              return;
+            }
             Alert.alert(
               'Session Completed',
               'The machine is now marked available for other residents. Thank you for collecting your clothes!'
@@ -231,11 +249,14 @@ export default function SessionScreen() {
 
             {/* End Session button */}
             <Pressable
-              style={styles.endBtn}
+              style={[styles.endBtn, isEnding && { opacity: 0.65 }]}
               onPress={handleEndSession}
+              disabled={isEnding}
               android_ripple={{ color: 'rgba(255,255,255,0.1)' }}
             >
-              <Text style={styles.endBtnText}>Mark as Complete</Text>
+              <Text style={styles.endBtnText}>
+                {isEnding ? 'Completing…' : 'Mark as Complete'}
+              </Text>
             </Pressable>
 
             <Text style={styles.endBtnNote}>

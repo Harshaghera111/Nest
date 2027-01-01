@@ -17,7 +17,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NestColors } from '@/constants/theme';
-import { getActiveSession, getActiveInventory, type ActiveSession } from '@/data/mockData';
+import { getActiveSession, type ActiveSession } from '@/data/mockData';
+import { useWorkspace } from '@/hooks/useActiveProperty';
 import {
   getMockProfile,
   getCachedProfile,
@@ -26,14 +27,24 @@ import {
 } from '@/store/appState';
 import { signOutResident } from '@/store/authStore';
 import { subscribeInventory } from '@/store/inventoryStore';
-import { getCachedSessionHistory, getSessionHistory } from '@/store/sessionHistoryStore';
+import {
+  getCachedSessionHistory,
+  getSessionHistory,
+  subscribeSessionHistory,
+} from '@/store/sessionHistoryStore';
+import { selectProperty } from '@/store/workspaceStore';
 
 // ─── Profile Section ──────────────────────────────────────────────────────────
 
-function ProfileAvatar({ profile }: { profile: MockProfile | null }) {
+function ProfileAvatar({
+  profile,
+  propertyName,
+}: {
+  profile: MockProfile | null;
+  propertyName: string;
+}) {
   const displayName = profile?.name?.trim() || 'Resident';
   const displayRoom = profile?.room?.trim();
-  const displayProperty = getActiveInventory().propertyName;
   const initials = displayName.slice(0, 1).toUpperCase();
 
   return (
@@ -42,7 +53,7 @@ function ProfileAvatar({ profile }: { profile: MockProfile | null }) {
         <Text style={styles.avatarInitials}>{initials}</Text>
       </View>
       <Text style={styles.residentName}>{displayName}</Text>
-      <Text style={styles.residentProperty}>{displayProperty}</Text>
+      <Text style={styles.residentProperty}>{propertyName}</Text>
       {displayRoom ? (
         <View style={styles.blockPill}>
           <Text style={styles.blockPillText}>{displayRoom}</Text>
@@ -56,20 +67,29 @@ function ProfileAvatar({ profile }: { profile: MockProfile | null }) {
 
 type ProfileStat = { label: string; value: string; accent: string };
 
-function ProfileStats() {
-  // Real counts derived from completed session history
-  const [stats, setStats] = useState<ProfileStat[]>(() => buildStats());
+function ProfileStats({ propertyId }: { propertyId: string }) {
+  // Counts derived from server-backed completed session history for this property
+  const [stats, setStats] = useState<ProfileStat[]>(() => buildStats(propertyId));
 
   useEffect(() => {
-    // Refresh stats when history is loaded or inventory changes
-    const unsub = subscribeInventory(() => {
-      setStats(buildStats());
-    });
-    // Also trigger a fresh async read so the first render reflects persisted data
-    const propId = getActiveInventory().propertyId;
-    getSessionHistory(propId).then(() => setStats(buildStats())).catch(() => {});
-    return unsub;
-  }, []);
+    let active = true;
+    const refresh = () => {
+      if (active) setStats(buildStats(propertyId));
+    };
+    const unsubHistory = subscribeSessionHistory(refresh);
+    const unsubInventory = subscribeInventory(refresh);
+
+    refresh();
+    getSessionHistory(propertyId)
+      .then(refresh)
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      unsubHistory();
+      unsubInventory();
+    };
+  }, [propertyId]);
 
   return (
     <View style={styles.statsRow}>
@@ -83,9 +103,8 @@ function ProfileStats() {
   );
 }
 
-function buildStats(): ProfileStat[] {
-  const propId = getActiveInventory().propertyId;
-  const history = getCachedSessionHistory(propId);
+function buildStats(propertyId: string): ProfileStat[] {
+  const history = getCachedSessionHistory(propertyId);
 
   // Count washes completed this calendar month
   const now = new Date();
@@ -99,11 +118,12 @@ function buildStats(): ProfileStat[] {
   }).length;
 
   const total = history.length;
+  const own = history.filter(s => s.isOwn).length;
 
   return [
     { label: 'Washes This Month', value: String(thisMonth), accent: NestColors.forestGreen },
-    { label: 'Total Sessions', value: String(total), accent: NestColors.sageGreen },
-    { label: 'On This Device', value: total > 0 ? `${total} logged` : '—', accent: NestColors.accent },
+    { label: 'Property Sessions', value: String(total), accent: NestColors.sageGreen },
+    { label: 'Your Sessions', value: String(own), accent: NestColors.accent },
   ];
 }
 
@@ -141,6 +161,11 @@ function SettingsRow({ icon, label, value, onPress, destructive }: SettingsRowPr
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
 export default function ProfileScreen() {
+  const workspace = useWorkspace();
+  const property = workspace.property;
+  const properties = workspace.properties;
+  const propertyId = property?.propertyId;
+
   const [session, setSession] = useState<ActiveSession | null>(() => getActiveSession());
   const [profile, setProfile] = useState<MockProfile | null>(() => getCachedProfile());
 
@@ -162,7 +187,34 @@ export default function ProfileScreen() {
     };
   }, []);
 
-  const activeProperty = getActiveInventory();
+  const handleSwitchProperty = async (nextPropertyId: string) => {
+    if (nextPropertyId === propertyId) return;
+    const switched = await selectProperty(nextPropertyId);
+    if (!switched) {
+      Alert.alert('Unable to Switch Property', 'That property is no longer available to your account.');
+      return;
+    }
+    setSession(getActiveSession());
+    getSessionHistory(nextPropertyId).catch(() => {});
+  };
+
+  const activePropertyName = property?.propertyName || 'No property yet';
+
+  const handlePropertyPress = () => {
+    if (!property) {
+      router.push('/(auth)/join-pg' as any);
+      return;
+    }
+    const lines = [
+      property.propertyName,
+      property.location ? property.location : null,
+      `Role: ${property.role}`,
+      profile?.room ? `Room: ${profile.room}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    Alert.alert('Property', lines);
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -174,8 +226,33 @@ export default function ProfileScreen() {
           <Text style={styles.headerTitle}>Profile</Text>
         </View>
 
-        <ProfileAvatar profile={profile} />
-        <ProfileStats />
+        <ProfileAvatar profile={profile} propertyName={activePropertyName} />
+        {propertyId && <ProfileStats propertyId={propertyId} />}
+
+        {!property && (
+          <View style={styles.workspaceStateCard}>
+            <Text style={styles.workspaceStateTitle}>
+              {workspace.status === 'error'
+                ? 'Could not load your property'
+                : workspace.status === 'no_property'
+                  ? 'Join or create your PG'
+                  : 'Loading your property…'}
+            </Text>
+            {workspace.status === 'error' && (
+              <Text style={styles.workspaceStateBody}>
+                {workspace.error || 'Please check your connection and try again.'}
+              </Text>
+            )}
+            {workspace.status === 'no_property' && (
+              <Pressable
+                style={styles.workspaceStateBtn}
+                onPress={() => router.push('/(auth)/join-pg' as any)}
+              >
+                <Text style={styles.workspaceStateBtnText}>Set Up Your PG →</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
 
         {/* Active Session Summary */}
         {session && (
@@ -223,13 +300,8 @@ export default function ProfileScreen() {
             <SettingsRow
               icon="🏠"
               label="Property"
-              value={activeProperty.propertyName}
-              onPress={() =>
-                Alert.alert(
-                  'Property',
-                  `${activeProperty.propertyName}\n${profile?.room || 'Room 204'}`
-                )
-              }
+              value={activePropertyName}
+              onPress={handlePropertyPress}
             />
             <View style={styles.settingsDivider} />
             <SettingsRow
@@ -262,13 +334,53 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {properties.length > 1 && (
+          <View style={styles.settingsGroup}>
+            <Text style={styles.settingsGroupLabel}>SWITCH PROPERTY</Text>
+            <View style={styles.propertySwitchRow}>
+              {properties.map((item) => {
+                const isActive = item.propertyId === propertyId;
+                return (
+                  <Pressable
+                    key={item.propertyId}
+                    style={[
+                      styles.propertySwitchChip,
+                      isActive && styles.propertySwitchChipActive,
+                    ]}
+                    onPress={() => handleSwitchProperty(item.propertyId)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                  >
+                    <Text
+                      style={[
+                        styles.propertySwitchChipText,
+                        isActive && styles.propertySwitchChipTextActive,
+                      ]}
+                    >
+                      {item.propertyName}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.propertySwitchChipRole,
+                        isActive && styles.propertySwitchChipTextActive,
+                      ]}
+                    >
+                      {item.role}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         <View style={styles.settingsGroup}>
           <Text style={styles.settingsGroupLabel}>ABOUT</Text>
           <View style={styles.settingsCard}>
             <SettingsRow
               icon="ℹ️"
               label="App Version"
-              value="1.0.0 (Phase 1)"
+              value="1.0.0"
               onPress={() => { }}
             />
             <View style={styles.settingsDivider} />
@@ -312,7 +424,8 @@ export default function ProfileScreen() {
           <Text style={styles.footerLogo}>🌿 Nest</Text>
           <Text style={styles.footerVersion}>Version 1.0.0 · Shared Laundry</Text>
           <Text style={styles.footerDisclaimer}>
-            Shared laundry and drying space management for PG residents.
+            Shared laundry management for PG residents. Drying spaces remain demo data until
+            backend support is added.
           </Text>
         </View>
 
@@ -452,6 +565,68 @@ const styles = StyleSheet.create({
     backgroundColor: NestColors.border,
     marginLeft: 54,
   },
+
+  // Workspace state / property switcher
+  workspaceStateCard: {
+    marginHorizontal: 16,
+    marginBottom: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 18,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: NestColors.border,
+  },
+  workspaceStateTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: NestColors.darkText,
+    textAlign: 'center',
+  },
+  workspaceStateBody: {
+    fontSize: 12,
+    color: NestColors.secondaryText,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginTop: 4,
+  },
+  workspaceStateBtn: {
+    marginTop: 12,
+    backgroundColor: NestColors.forestGreen,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  workspaceStateBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
+  propertySwitchRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  propertySwitchChip: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: NestColors.border,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  propertySwitchChipActive: {
+    backgroundColor: NestColors.forestGreen,
+    borderColor: NestColors.forestGreen,
+  },
+  propertySwitchChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: NestColors.darkText,
+  },
+  propertySwitchChipRole: {
+    fontSize: 10,
+    color: NestColors.secondaryText,
+    marginTop: 1,
+    textTransform: 'capitalize',
+  },
+  propertySwitchChipTextActive: { color: '#FFFFFF' },
 
   // Footer
   footer: {

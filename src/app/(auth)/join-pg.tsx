@@ -27,6 +27,7 @@ import {
   createPropertyWithOwner,
   joinPropertyByCode,
 } from '@/store/propertyStore';
+import { initializeWorkspace } from '@/store/workspaceStore';
 
 const C = {
   green:     '#174D3A',
@@ -66,6 +67,7 @@ export default function JoinPGScreen() {
       setError(result.message);
       return;
     }
+    await initializeWorkspace({ force: true, preferredPropertyId: result.propertyId });
     router.push('/(auth)/profile-setup' as any);
   }
 
@@ -82,6 +84,9 @@ export default function JoinPGScreen() {
       setCreateError(created.message);
       return;
     }
+
+    // Make the newly created property active before loading invite tools/screens.
+    await initializeWorkspace({ force: true, preferredPropertyId: created.propertyId });
 
     // Best-effort: create an initial resident invite code to share.
     const invite = await createInviteCode(created.propertyId, 'resident');

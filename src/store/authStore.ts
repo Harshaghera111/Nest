@@ -20,6 +20,7 @@ import {
   type UserProfile,
 } from '@/store/appState';
 import { setActiveSession } from '@/data/mockData';
+import { clearWorkspace } from '@/store/workspaceStore';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -302,6 +303,7 @@ export async function upsertProfileRow(
  */
 export async function signOutResident(): Promise<void> {
   setActiveSession(null);
+  await clearWorkspace();
 
   if (isSupabaseConfigured) {
     try {

@@ -15,14 +15,16 @@ import { SymbolView } from 'expo-symbols';
 
 import {
   DRYING_SPACES,
-  getActiveInventory,
   getActiveSession,
   getAvailableDryingCount,
   ActiveSession,
   Machine,
-  PropertyInventory,
 } from '@/data/mockData';
-import { subscribeInventory } from '@/store/inventoryStore';
+import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
+import {
+  initPropertyInventory,
+  subscribeInventory,
+} from '@/store/inventoryStore';
 import {
   getMockProfile,
   getCachedProfile,
@@ -32,8 +34,10 @@ import {
 import {
   getSessionHistory,
   getCachedSessionHistory,
+  subscribeSessionHistory,
   CompletedSession,
 } from '@/store/sessionHistoryStore';
+import { refreshWorkspace } from '@/store/workspaceStore';
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 
@@ -115,7 +119,7 @@ function Header({
             {getGreeting()}, {displayName}
           </Text>
           <Text style={s.subGreeting}>
-            {propertyName || 'Green Nest PG'}{displayRoom}
+            {propertyName || 'Property'}{displayRoom}
           </Text>
         </View>
       </View>
@@ -219,7 +223,7 @@ function AvailabilityCards({ machines }: { machines: Machine[] }) {
             backgroundColor: '#3D8EAA',
           }]} />
         </View>
-        <Text style={s.availSub}>{freeDrying} of {totalDrying} available</Text>
+        <Text style={s.availSub}>Demo data · {freeDrying} of {totalDrying} free</Text>
       </Pressable>
     </View>
   );
@@ -422,10 +426,12 @@ function LaundryRoomPreview({
   machines,
   propertyName,
   location,
+  canManage,
 }: {
   machines: Machine[];
   propertyName: string;
   location: string;
+  canManage: boolean;
 }) {
   const free = machines.filter(m => m.status === 'available').length;
   const total = machines.length;
@@ -461,9 +467,11 @@ function LaundryRoomPreview({
           <Text style={s.emptyPreviewEmoji}>🫧</Text>
           <Text style={s.emptyPreviewTitle}>No Machines Configured</Text>
           <Text style={s.emptyPreviewSub}>
-            No washing machines have been added for this property.
+            {canManage
+              ? 'No washing machines have been added for this property.'
+              : 'Ask your property owner or admin to add washing machines.'}
           </Text>
-          {__DEV__ && (
+          {canManage && (
             <Pressable
               style={s.emptyPreviewBtn}
               onPress={() => router.push({ pathname: '/laundry/manage' } as any)}
@@ -527,27 +535,35 @@ function RecentActivity({
 
   useEffect(() => {
     let isMounted = true;
+    const unsub = subscribeSessionHistory(() => {
+      if (isMounted) setHistory(getCachedSessionHistory(propertyId));
+    });
     getSessionHistory(propertyId).then((items) => {
       if (isMounted) setHistory(items);
     });
     return () => {
       isMounted = false;
+      unsub();
     };
   }, [propertyId]);
 
-  // 1. Completed washes from real session history
+  // 1. Completed washes from server-backed session history
   const historyItems = history.map((h) => {
     const compDate = new Date(h.completedAt);
+    const isToday =
+      !Number.isNaN(compDate.getTime()) && compDate.toDateString() === new Date().toDateString();
     const timeStr = !Number.isNaN(compDate.getTime())
-      ? compDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' today'
+      ? compDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) +
+        (isToday ? ' today' : ' · ' + compDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }))
       : 'Recently';
+    const isOwn = Boolean(h.isOwn);
 
     return {
       id: h.id,
-      residentName,
+      residentName: isOwn ? residentName : 'Resident',
       action: `${h.machineName} · ${h.cycleLabel} wash completed`,
       time: timeStr,
-      isYou: true,
+      isYou: isOwn,
       icon: 'bubble',
     };
   });
@@ -634,9 +650,16 @@ function RecentActivity({
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
 export default function HomeScreen() {
-  const [inventory, setInventory] = useState<PropertyInventory>(() => getActiveInventory());
+  const workspace = useWorkspace();
+  const property = workspace.property;
+  const {
+    machines,
+    status: inventoryStatus,
+    error: inventoryError,
+  } = usePropertyInventory(property?.propertyId);
+
   const [activeSession, setActiveSession] = useState<ActiveSession | null>(() =>
-    getActiveSession(inventory.propertyId)
+    getActiveSession()
   );
   const [profile, setProfile] = useState<MockProfile | null>(() => getCachedProfile());
 
@@ -650,14 +673,11 @@ export default function HomeScreen() {
     });
 
     const unsub = subscribeInventory(() => {
-      const updated = getActiveInventory();
-      setInventory({ ...updated });
-      setActiveSession(getActiveSession(updated.propertyId));
+      setActiveSession(getActiveSession());
     });
 
     const timer = setInterval(() => {
-      const updated = getActiveInventory();
-      setActiveSession(getActiveSession(updated.propertyId));
+      setActiveSession(getActiveSession());
     }, 15000);
 
     return () => {
@@ -667,7 +687,105 @@ export default function HomeScreen() {
     };
   }, []);
 
-  const machines = inventory.machines;
+  if (!property) {
+    if (workspace.status === 'error') {
+      return (
+        <SafeAreaView style={s.safeArea} edges={['top']}>
+          <StatusBar style="dark" />
+          <View style={s.stateWrap}>
+            <View style={s.stateCard}>
+              <Text style={s.stateTitle}>Could not load your property</Text>
+              <Text style={s.stateBody}>
+                {workspace.error || 'Please check your connection and try again.'}
+              </Text>
+              <Pressable
+                style={s.stateBtn}
+                onPress={() => refreshWorkspace().catch(() => {})}
+                android_ripple={{ color: 'rgba(255,255,255,0.15)' }}
+              >
+                <Text style={s.stateBtnText}>Try Again</Text>
+              </Pressable>
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    if (workspace.status === 'no_property') {
+      return (
+        <SafeAreaView style={s.safeArea} edges={['top']}>
+          <StatusBar style="dark" />
+          <View style={s.stateWrap}>
+            <View style={s.stateCard}>
+              <Text style={s.stateEmoji}>🏠</Text>
+              <Text style={s.stateTitle}>Join or create your PG</Text>
+              <Text style={s.stateBody}>
+                You&apos;re signed in, but you haven&apos;t joined a property yet. Enter an invitation
+                code from your PG admin, or create a new property as its owner.
+              </Text>
+              <Pressable
+                style={s.stateBtn}
+                onPress={() => router.push('/(auth)/join-pg' as any)}
+                android_ripple={{ color: 'rgba(255,255,255,0.15)' }}
+              >
+                <Text style={s.stateBtnText}>Set Up Your PG →</Text>
+              </Pressable>
+              <Pressable
+                style={s.stateBtnSecondary}
+                onPress={() => refreshWorkspace().catch(() => {})}
+              >
+                <Text style={s.stateBtnSecondaryText}>Refresh membership</Text>
+              </Pressable>
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    return (
+      <SafeAreaView style={s.safeArea} edges={['top']}>
+        <StatusBar style="dark" />
+        <View style={s.stateWrap}>
+          <Text style={s.stateBody}>Loading your property…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (inventoryStatus === 'error' && machines.length === 0) {
+    return (
+      <SafeAreaView style={s.safeArea} edges={['top']}>
+        <StatusBar style="dark" />
+        <View style={s.stateWrap}>
+          <View style={s.stateCard}>
+            <Text style={s.stateTitle}>Could not load machines</Text>
+            <Text style={s.stateBody}>
+              {inventoryError || 'Please check your connection and try again.'}
+            </Text>
+            <Pressable
+              style={s.stateBtn}
+              onPress={() => initPropertyInventory(property.propertyId).catch(() => {})}
+              android_ripple={{ color: 'rgba(255,255,255,0.15)' }}
+            >
+              <Text style={s.stateBtnText}>Try Again</Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if ((inventoryStatus === 'idle' || inventoryStatus === 'loading') && machines.length === 0) {
+    return (
+      <SafeAreaView style={s.safeArea} edges={['top']}>
+        <StatusBar style="dark" />
+        <View style={s.stateWrap}>
+          <Text style={s.stateBody}>Loading laundry room…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   const hasSession = activeSession !== null;
 
   return (
@@ -682,7 +800,15 @@ export default function HomeScreen() {
         <Text style={s.dateText}>{formatDate()}</Text>
 
         {/* Header */}
-        <Header propertyName={inventory.propertyName} resident={profile} />
+        <Header propertyName={property.propertyName} resident={profile} />
+
+        {inventoryStatus === 'error' && (
+          <View style={s.cacheBanner}>
+            <Text style={s.cacheBannerText}>
+              {inventoryError || 'Could not refresh machines'} Showing saved data.
+            </Text>
+          </View>
+        )}
 
         {/* Availability cards */}
         <AvailabilityCards machines={machines} />
@@ -703,16 +829,17 @@ export default function HomeScreen() {
         <Text style={s.sectionLabel}>LAUNDRY ROOM</Text>
         <LaundryRoomPreview
           machines={machines}
-          propertyName={inventory.propertyName}
-          location={inventory.location}
+          propertyName={property.propertyName}
+          location={property.location || 'Ground Floor'}
+          canManage={property.role === 'owner' || property.role === 'admin'}
         />
 
         {/* Recent activity */}
         <Text style={s.sectionLabel}>RECENT ACTIVITY</Text>
         <RecentActivity
           machines={machines}
-          propertyId={inventory.propertyId}
-          propertyName={inventory.propertyName}
+          propertyId={property.propertyId}
+          propertyName={property.propertyName}
           residentName={profile?.name || 'Resident'}
         />
 
@@ -736,6 +863,57 @@ const CARD_SHADOW = {
 
 const s = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: C.bg },
+  stateWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  stateCard: {
+    width: '100%',
+    backgroundColor: C.white,
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  stateEmoji: { fontSize: 44, marginBottom: 12 },
+  stateTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: C.textPrimary,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  stateBody: {
+    fontSize: 14,
+    color: C.textSecondary,
+    textAlign: 'center',
+    lineHeight: 21,
+  },
+  stateBtn: {
+    marginTop: 18,
+    backgroundColor: C.green,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  stateBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  stateBtnSecondary: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 12 },
+  stateBtnSecondaryText: { fontSize: 13, fontWeight: '600', color: C.green },
+  cacheBanner: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  cacheBannerText: { fontSize: 12, color: '#92400E', lineHeight: 17 },
   scroll:   { flex: 1 },
   scrollContent: {
     paddingHorizontal: 18,

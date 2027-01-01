@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   View,
@@ -13,14 +13,10 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 
 import { NestColors } from '@/constants/theme';
-import {
-  Machine,
-  getActiveScenarioKey,
-  setActiveScenarioKey,
-  getInventoryForScenario,
-  InventoryScenarioKey,
-} from '@/data/mockData';
-import { subscribeInventory } from '@/store/inventoryStore';
+import { Machine } from '@/data/mockData';
+import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
+import { initPropertyInventory } from '@/store/inventoryStore';
+import { refreshWorkspace } from '@/store/workspaceStore';
 
 // ─── Hotspot Configuration ────────────────────────────────────────────────────
 // Precise responsive percentage-based coordinates matching assets/images/laundry-room.jpg (1200 x 896)
@@ -99,29 +95,18 @@ function getStatusTheme(machine: Machine): StatusTheme {
   }
 }
 
-// ─── Development-Only Inventory Scenarios ────────────────────────────────────
-
-const DEV_SCENARIOS: { key: InventoryScenarioKey; label: string; badge: string }[] = [
-  { key: 'default', label: 'Normal (2)', badge: 'Default' },
-  { key: 'single', label: '1 Machine', badge: '1 M' },
-  { key: 'pair', label: '2 Machines', badge: '2 M' },
-  { key: 'trio', label: '3 Machines', badge: '3 M' },
-  { key: 'standard', label: '6 Machines', badge: '6 M' },
-  { key: 'eight', label: '8 Machines', badge: '8 M' },
-  { key: 'ten', label: '10 Machines', badge: '10 M' },
-  { key: 'empty', label: 'Empty (0)', badge: '0 M' },
-];
-
 // ─── Header & Dynamic Availability Summary ───────────────────────────────────
 
 function LaundryHeader({
   machines,
   propertyName,
   location,
+  canManage,
 }: {
   machines: Machine[];
   propertyName: string;
   location: string;
+  canManage: boolean;
 }) {
   const total = machines.length;
   const available = machines.filter((m) => m.status === 'available').length;
@@ -157,7 +142,7 @@ function LaundryHeader({
           <Text style={styles.navHeaderTitle}>Laundry Room</Text>
           <Text style={styles.navHeaderSubtitle}>{propertySubtitle}</Text>
         </View>
-        {__DEV__ ? (
+        {canManage ? (
           <Pressable
             onPress={() => router.push('/laundry/manage' as any)}
             style={styles.navManageBtn}
@@ -231,9 +216,11 @@ function LaundryHeader({
 function IllustratedRoom({
   machines,
   onSelectMachine,
+  canManage,
 }: {
   machines: Machine[];
   onSelectMachine: (machineId: string) => void;
+  canManage: boolean;
 }) {
   // Count how many machines have valid visual positions in the current illustration
   const mappedCount = machines.filter(
@@ -266,9 +253,11 @@ function IllustratedRoom({
               <Text style={styles.canvasEmptyIcon}>🌿</Text>
               <Text style={styles.canvasEmptyTitle}>No Machines Assigned</Text>
               <Text style={styles.canvasEmptySub}>
-                This property does not have any active washing machines.
+                {canManage
+                  ? 'This property does not have any active washing machines.'
+                  : 'Ask your property owner or admin to add washing machines.'}
               </Text>
-              {__DEV__ && (
+              {canManage && (
                 <Pressable
                   style={styles.canvasEmptyManageBtn}
                   onPress={() => router.push('/laundry/manage' as any)}
@@ -380,9 +369,11 @@ type FilterKey = 'all' | 'available' | 'occupied' | 'maintenance';
 function CompactMachineList({
   machines,
   onSelectMachine,
+  canManage,
 }: {
   machines: Machine[];
   onSelectMachine: (machineId: string) => void;
+  canManage: boolean;
 }) {
   const [filter, setFilter] = useState<FilterKey>('all');
 
@@ -439,7 +430,7 @@ function CompactMachineList({
                 ? 'No washing machines registered in this inventory.'
                 : 'No machines in this status category.'}
             </Text>
-            {machines.length === 0 && __DEV__ && (
+            {machines.length === 0 && canManage && (
               <Pressable
                 style={styles.emptyCardManageBtn}
                 onPress={() => router.push('/laundry/manage' as any)}
@@ -469,7 +460,9 @@ function CompactMachineList({
               >
                 {/* Left ID badge */}
                 <View style={[styles.compactIdBadge, { backgroundColor: theme.dotColor + '16', borderColor: theme.dotColor + '40' }]}>
-                  <Text style={[styles.compactIdText, { color: theme.textColor }]}>{machine.id}</Text>
+                  <Text style={[styles.compactIdText, { color: theme.textColor }]}>
+                    {machine.code || machine.slotId || machine.label.slice(0, 4)}
+                  </Text>
                 </View>
 
                 {/* Details */}
@@ -505,24 +498,15 @@ function CompactMachineList({
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
 export default function LaundryScreen() {
-  const [scenarioKey, setScenarioKey] = useState<InventoryScenarioKey>(getActiveScenarioKey());
-  const [, setVersion] = useState(0);
+  const workspace = useWorkspace();
+  const property = workspace.property;
+  const {
+    machines,
+    status: inventoryStatus,
+    error: inventoryError,
+  } = usePropertyInventory(property?.propertyId);
 
-  // Subscribe to persistent inventory changes
-  useEffect(() => {
-    const unsub = subscribeInventory(() => {
-      setVersion((v) => v + 1);
-    });
-    return unsub;
-  }, []);
-
-  const inventory = getInventoryForScenario(scenarioKey);
-  const { propertyName, location, machines } = inventory;
-
-  const handleScenarioChange = (newKey: InventoryScenarioKey) => {
-    setActiveScenarioKey(newKey);
-    setScenarioKey(newKey);
-  };
+  const canManage = property?.role === 'owner' || property?.role === 'admin';
 
   const handleSelectMachine = (machineId: string) => {
     router.push({
@@ -530,6 +514,94 @@ export default function LaundryScreen() {
       params: { id: machineId },
     });
   };
+
+  if (!property) {
+    if (workspace.status === 'error') {
+      return (
+        <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
+          <View style={styles.stateWrap}>
+            <View style={styles.stateCard}>
+              <Text style={styles.stateTitle}>Could not load your property</Text>
+              <Text style={styles.stateBody}>
+                {workspace.error || 'Please check your connection and try again.'}
+              </Text>
+              <Pressable
+                style={styles.stateBtn}
+                onPress={() => refreshWorkspace().catch(() => {})}
+              >
+                <Text style={styles.stateBtnText}>Try Again</Text>
+              </Pressable>
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    if (workspace.status === 'no_property') {
+      return (
+        <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
+          <View style={styles.stateWrap}>
+            <View style={styles.stateCard}>
+              <Text style={styles.stateEmoji}>🏠</Text>
+              <Text style={styles.stateTitle}>No property joined yet</Text>
+              <Text style={styles.stateBody}>
+                Join your PG with an invitation code, or create a property as owner, to see its
+                laundry room.
+              </Text>
+              <Pressable
+                style={styles.stateBtn}
+                onPress={() => router.push('/(auth)/join-pg' as any)}
+              >
+                <Text style={styles.stateBtnText}>Set Up Your PG →</Text>
+              </Pressable>
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+
+    return (
+      <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <Text style={styles.stateBody}>Loading laundry room…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (inventoryStatus === 'error' && machines.length === 0) {
+    return (
+      <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <View style={styles.stateCard}>
+            <Text style={styles.stateTitle}>Could not load machines</Text>
+            <Text style={styles.stateBody}>
+              {inventoryError || 'Please check your connection and try again.'}
+            </Text>
+            <Pressable
+              style={styles.stateBtn}
+              onPress={() => initPropertyInventory(property.propertyId).catch(() => {})}
+            >
+              <Text style={styles.stateBtnText}>Try Again</Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (
+    (inventoryStatus === 'idle' || inventoryStatus === 'loading') &&
+    machines.length === 0
+  ) {
+    return (
+      <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <Text style={styles.stateBody}>Loading laundry room…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -540,74 +612,36 @@ export default function LaundryScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Development-Only Scenario Toolbar */}
-        {__DEV__ && (
-          <View style={styles.devBar}>
-            <View style={styles.devBarHeader}>
-              <View style={styles.devBarTitleBlock}>
-                <Text style={styles.devBarTitle}>🛠️ DEV SCENARIO TESTER</Text>
-                <Text style={styles.devBarSub} numberOfLines={1}>
-                  Test dynamic inventory ({machines.length} machines)
-                </Text>
-              </View>
-              <Pressable
-                style={styles.devManageBtn}
-                onPress={() => router.push('/laundry/manage' as any)}
-                accessibilityRole="button"
-                accessibilityLabel="Manage Machines"
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              >
-                <Text style={styles.devManageBtnText}>⚙️ Manage</Text>
-              </Pressable>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              fadingEdgeLength={28}
-              nestedScrollEnabled={true}
-              contentContainerStyle={styles.devChipsScroll}
-            >
-              {DEV_SCENARIOS.map((sc) => {
-                const isActive = scenarioKey === sc.key;
-                return (
-                  <Pressable
-                    key={sc.key}
-                    style={[styles.devChip, isActive && styles.devChipActive]}
-                    onPress={() => handleScenarioChange(sc.key)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={`Scenario ${sc.label}`}
-                    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  >
-                    <Text style={[styles.devChipText, isActive && styles.devChipTextActive]}>
-                      {sc.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-        )}
-
         {/* Dynamic Header and Capacity Summary */}
         <LaundryHeader
           machines={machines}
-          propertyName={propertyName}
-          location={location}
+          propertyName={property.propertyName}
+          location={property.location || 'Ground Floor'}
+          canManage={canManage}
         />
 
         {/* Main Body */}
         <View style={styles.mainContent}>
+          {inventoryStatus === 'error' && (
+            <View style={styles.cacheBanner}>
+              <Text style={styles.cacheBannerText}>
+                {inventoryError || 'Could not refresh machines.'} Showing saved machines.
+              </Text>
+            </View>
+          )}
+
           {/* Main Visual Feature: Illustrated Laundry Room */}
           <IllustratedRoom
             machines={machines}
             onSelectMachine={handleSelectMachine}
+            canManage={canManage}
           />
 
           {/* Accessible Alternative: Compact Machine List */}
           <CompactMachineList
             machines={machines}
             onSelectMachine={handleSelectMachine}
+            canManage={canManage}
           />
         </View>
       </ScrollView>
@@ -622,6 +656,59 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: NestColors.forestGreen,
   },
+  stateSafeArea: {
+    flex: 1,
+    backgroundColor: NestColors.warmOffWhite,
+  },
+  stateWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  stateCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: NestColors.border,
+  },
+  stateEmoji: { fontSize: 44, marginBottom: 12 },
+  stateTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: NestColors.darkText,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  stateBody: {
+    fontSize: 14,
+    color: NestColors.secondaryText,
+    textAlign: 'center',
+    lineHeight: 21,
+  },
+  stateBtn: {
+    marginTop: 18,
+    backgroundColor: NestColors.forestGreen,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  stateBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  cacheBanner: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  cacheBannerText: { fontSize: 12, color: '#92400E', lineHeight: 17 },
   scrollView: {
     flex: 1,
     backgroundColor: NestColors.warmOffWhite,

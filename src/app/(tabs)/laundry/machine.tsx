@@ -12,7 +12,8 @@ import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import { NestColors } from '@/constants/theme';
-import { getMachineById, getActiveInventory, getActiveSession, Machine, WashCycle } from '@/data/mockData';
+import { getActiveSession, Machine, WashCycle } from '@/data/mockData';
+import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
 import { startMachineSession, subscribeInventory } from '@/store/inventoryStore';
 
 // ─── Cycle Selector ───────────────────────────────────────────────────────────
@@ -78,10 +79,14 @@ function StatusBanner({
   }
   if (machine.status === 'occupied') {
     const isYou = machine.occupiedBy === 'You';
+    const occupant = machine.occupiedBy || 'Resident';
+    const endsLabel = liveEndsAt ?? machine.endsAt;
     const bannerText =
       isYou && isComplete
         ? 'In use by You · Cycle complete (collect clothes)'
-        : `In use by ${machine.occupiedBy} · ends ${liveEndsAt ?? machine.endsAt}`;
+        : endsLabel
+          ? `In use by ${occupant} · ends ${endsLabel}`
+          : `In use by ${occupant} · in progress`;
 
     return (
       <View style={[styles.statusBanner, styles.statusBannerOccupied]}>
@@ -166,40 +171,65 @@ function MachineIllustration({ machine }: { machine: Machine }) {
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 
 export default function MachineDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const activeProperty = getActiveInventory();
+  const params = useLocalSearchParams<{ id?: string | string[] }>();
+  const machineId = Array.isArray(params.id) ? params.id[0] : params.id;
 
-  // Live machine state — subscribe so changes from startMachineSession propagate here
-  const [machine, setMachine] = useState<Machine | undefined>(() =>
-    getMachineById(id ?? '', activeProperty.propertyId)
-  );
+  const workspace = useWorkspace();
+  const property = workspace.property;
+  const {
+    machines,
+    status: inventoryStatus,
+    error: inventoryError,
+  } = usePropertyInventory(property?.propertyId);
+
   // Live session for accurate remaining-time calculation
-  const [liveSession, setLiveSession] = useState(() => getActiveSession(activeProperty.propertyId));
+  const [liveSession, setLiveSession] = useState(() =>
+    getActiveSession(property?.propertyId),
+  );
 
   const [selectedCycle, setSelectedCycle] = useState(2); // default: Normal
   const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
+    const propertyId = property?.propertyId;
     const unsub = subscribeInventory(() => {
-      setMachine(getMachineById(id ?? '', activeProperty.propertyId));
-      setLiveSession(getActiveSession(activeProperty.propertyId));
+      setLiveSession(getActiveSession(propertyId));
     });
     // Refresh every 15 s so remaining time stays accurate while screen is open
     const timer = setInterval(() => {
-      setLiveSession(getActiveSession(activeProperty.propertyId));
+      setLiveSession(getActiveSession(propertyId));
     }, 15000);
     return () => {
       unsub();
       clearInterval(timer);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [property?.propertyId]);
+
+  const machine = machines.find((m) => m.id === machineId);
 
   if (!machine) {
+    let message = 'Machine not found.';
+    if (!property) {
+      if (workspace.status === 'error') {
+        message = workspace.error || 'Could not load your property.';
+      } else if (workspace.status === 'no_property') {
+        message = 'No property joined yet.';
+      } else {
+        message = 'Loading machine…';
+      }
+    } else if (inventoryStatus === 'error' && machines.length === 0) {
+      message = inventoryError || 'Could not load machines.';
+    } else if (
+      (inventoryStatus === 'idle' || inventoryStatus === 'loading') &&
+      machines.length === 0
+    ) {
+      message = 'Loading machine…';
+    }
+
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>Machine not found.</Text>
+          <Text style={styles.errorText}>{message}</Text>
           <Pressable onPress={() => router.back()} style={styles.backLinkBtn}>
             <Text style={styles.backLinkText}>Go Back</Text>
           </Pressable>
@@ -259,7 +289,7 @@ export default function MachineDetailScreen() {
             setIsStarting(true);
             try {
               const res = await startMachineSession(
-                activeProperty.propertyId,
+                property!.propertyId,
                 machine!.id,
                 cycleLabel,
                 cycleDuration
@@ -365,11 +395,16 @@ export default function MachineDetailScreen() {
                 {machine.status === 'occupied'
                   ? isComplete && machine.occupiedBy === 'You'
                     ? 'Your laundry is finished and waiting in the drum. Please collect your clothes and tap Mark as Complete in your session.'
-                    : `${machine.occupiedBy} is using this machine. It should be free around ${liveEndsAt ?? machine.endsAt}. Please check another available machine or come back later.`
+                    : `${machine.occupiedBy || 'Another resident'} is using this machine.${
+                        liveEndsAt ?? machine.endsAt
+                          ? ` It should be free around ${liveEndsAt ?? machine.endsAt}.`
+                          : ''
+                      } Please check another available machine or come back later.`
                   : 'This machine is currently undergoing maintenance. Our team is working on it. Please use another machine.'}
               </Text>
               <Text style={styles.unavailableDisclaimer}>
-                ⚠️ Machine availability is estimated and may not reflect real-time status. Please check the laundry room in person.
+                ⚠️ Availability reflects the app&apos;s server records and does not detect the physical
+                machine. Please check the laundry room in person.
               </Text>
             </View>
           )}
@@ -392,7 +427,8 @@ export default function MachineDetailScreen() {
                 </Text>
               </Pressable>
               <Text style={styles.mockNote}>
-                * Nest reserves this machine in the app. Please operate the physical machine in person.
+                * Starting a session reserves this machine for every resident of your property. Please
+                operate the physical machine in person.
               </Text>
             </View>
           )}

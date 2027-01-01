@@ -45,6 +45,10 @@ export type MyProperty = {
   role: PropertyRole;
 };
 
+export type MyPropertiesResult =
+  | { success: true; properties: MyProperty[] }
+  | { success: false; message: string };
+
 const CONFIG_ERROR =
   'Backend is not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY and rebuild the app.';
 
@@ -187,16 +191,28 @@ export async function createInviteCode(
 
 /**
  * Returns properties the current authenticated resident belongs to.
+ * Distinguishes an empty membership list from a backend/network failure.
  */
-export async function getMyProperties(): Promise<MyProperty[]> {
-  if (!isSupabaseConfigured) return [];
+export async function fetchMyProperties(): Promise<MyPropertiesResult> {
+  if (!isSupabaseConfigured) return { success: false, message: CONFIG_ERROR };
 
   try {
     const { data, error } = await supabase
       .from('property_members')
       .select('role, properties(id, name, location)')
       .order('created_at', { ascending: true });
-    if (error || !Array.isArray(data)) return [];
+    if (error) {
+      return {
+        success: false,
+        message:
+          error.code === '42P01' || error.code === 'PGRST205'
+            ? 'Property tables are not available on the server yet. Apply the database migrations in Supabase.'
+            : friendlyRpcError(error),
+      };
+    }
+    if (!Array.isArray(data)) {
+      return { success: false, message: 'Unexpected response while loading your properties.' };
+    }
 
     const results: MyProperty[] = [];
     for (const row of data as any[]) {
@@ -209,8 +225,17 @@ export async function getMyProperties(): Promise<MyProperty[]> {
         role: isRole(row.role) ? row.role : 'resident',
       });
     }
-    return results;
-  } catch {
-    return [];
+    return { success: true, properties: results };
+  } catch (err: any) {
+    return { success: false, message: friendlyRpcError({ message: err?.message }) };
   }
+}
+
+/**
+ * Backwards-compatible helper returning [] on failure.
+ * Prefer fetchMyProperties() when loading state/errors matter.
+ */
+export async function getMyProperties(): Promise<MyProperty[]> {
+  const result = await fetchMyProperties();
+  return result.success ? result.properties : [];
 }

@@ -1,7 +1,11 @@
 /**
  * mockData.ts
- * Central mock data for the Nest app.
- * NOTE: All interactions are simulated. No backend or machine sensors involved.
+ * Shared app types, wash-cycle definitions, and developer-only seed scenarios.
+ *
+ * NOTE (Phase 3): Production screens read properties, machines, and wash
+ * sessions from Supabase through src/store/inventoryStore.ts and
+ * src/store/workspaceStore.ts. The INVENTORY_SCENARIOS below are retained only
+ * as developer reference data and are no longer the source of truth.
  */
 
 // === Types ===
@@ -16,6 +20,7 @@ export type WashCycle = {
 
 export type Machine = {
   id: string;
+  code?: string; // Stable per-property machine code from Supabase (e.g. 'M1')
   label: string;
   location: string;
   status: MachineStatus;
@@ -48,6 +53,7 @@ export type ActivityItem = {
 };
 
 export type ActiveSession = {
+  sessionId?: string; // Supabase wash_sessions.id (UUID)
   machineId: string;
   machineName: string;
   cycleLabel: string;

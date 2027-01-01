@@ -237,6 +237,14 @@ export default function DryingScreen() {
         <DryingHeader />
 
         <View style={styles.body}>
+          {/* Demo notice */}
+          <View style={styles.demoBanner}>
+            <Text style={styles.demoBannerText}>
+              Demo preview · Drying spaces are not connected to the server yet. Reservations are
+              simulated and do not affect real availability.
+            </Text>
+          </View>
+
           {/* Legend */}
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
@@ -368,6 +376,17 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingHorizontal: 16,
   },
+
+  demoBanner: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  demoBannerText: { fontSize: 12, color: '#92400E', lineHeight: 17 },
 
   // Legend
   legendRow: {

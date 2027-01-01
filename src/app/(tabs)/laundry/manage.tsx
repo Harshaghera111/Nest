@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ScrollView,
   View,
@@ -16,22 +16,17 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { NestColors } from '@/constants/theme';
+import { Machine, MachineStatus } from '@/data/mockData';
+import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
 import {
-  Machine,
-  MachineStatus,
-  getActiveInventory,
-  getActiveScenarioKey,
-} from '@/data/mockData';
-import {
-  getMachinesForProperty,
   addMachineToProperty,
+  initPropertyInventory,
   updateMachineInProperty,
   removeMachineFromProperty,
-  resetPropertyToSeed,
-  subscribeInventory,
   VALID_SLOTS,
   SLOT_DESCRIPTIONS,
 } from '@/store/inventoryStore';
+import { refreshWorkspace } from '@/store/workspaceStore';
 
 // ─── Status Visual Helpers ───────────────────────────────────────────────────
 
@@ -49,21 +44,14 @@ function getStatusBadge(status: MachineStatus) {
 // ─── Main Manage Screen ───────────────────────────────────────────────────────
 
 export default function ManageMachinesScreen() {
-  const activeScenario = getActiveScenarioKey();
-  const property = getActiveInventory();
-  const propertyId = property.propertyId;
-
-  const [machines, setMachines] = useState<Machine[]>(() =>
-    getMachinesForProperty(propertyId)
-  );
-
-  // Subscribe to live inventory updates
-  useEffect(() => {
-    const unsubscribe = subscribeInventory(() => {
-      setMachines([...getMachinesForProperty(propertyId)]);
-    });
-    return unsubscribe;
-  }, [propertyId]);
+  const workspace = useWorkspace();
+  const property = workspace.property;
+  const propertyId = property?.propertyId ?? '';
+  const {
+    machines,
+    status: inventoryStatus,
+    error: inventoryError,
+  } = usePropertyInventory(property?.propertyId);
 
   // Modal form state
   const [modalVisible, setModalVisible] = useState(false);
@@ -76,6 +64,96 @@ export default function ManageMachinesScreen() {
   const [slotId, setSlotId] = useState<string>('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (!property) {
+    if (workspace.status === 'error') {
+      return (
+        <SafeAreaView style={styles.safeArea} edges={['top']}>
+          <View style={styles.stateWrap}>
+            <View style={styles.stateCard}>
+              <Text style={styles.stateTitle}>Could not load your property</Text>
+              <Text style={styles.stateBody}>
+                {workspace.error || 'Please check your connection and try again.'}
+              </Text>
+              <Pressable
+                style={styles.stateBtn}
+                onPress={() => refreshWorkspace().catch(() => {})}
+              >
+                <Text style={styles.stateBtnText}>Try Again</Text>
+              </Pressable>
+            </View>
+          </View>
+        </SafeAreaView>
+      );
+    }
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <Text style={styles.stateBody}>
+            {workspace.status === 'no_property' ? 'No property joined yet.' : 'Loading property…'}
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const canManage = property.role === 'owner' || property.role === 'admin';
+  if (!canManage) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <View style={styles.stateCard}>
+            <Text style={styles.stateEmoji}>🔒</Text>
+            <Text style={styles.stateTitle}>Owner or Admin Access Required</Text>
+            <Text style={styles.stateBody}>
+              Only the owner or an admin of {property.propertyName} can add, edit, or remove
+              washing machines.
+            </Text>
+            <Pressable
+              style={styles.stateBtn}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/laundry' as any))}
+            >
+              <Text style={styles.stateBtnText}>Go Back</Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (inventoryStatus === 'error' && machines.length === 0) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <View style={styles.stateCard}>
+            <Text style={styles.stateTitle}>Could not load machines</Text>
+            <Text style={styles.stateBody}>
+              {inventoryError || 'Please check your connection and try again.'}
+            </Text>
+            <Pressable
+              style={styles.stateBtn}
+              onPress={() => initPropertyInventory(propertyId).catch(() => {})}
+            >
+              <Text style={styles.stateBtnText}>Try Again</Text>
+            </Pressable>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (
+    (inventoryStatus === 'idle' || inventoryStatus === 'loading') &&
+    machines.length === 0
+  ) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.stateWrap}>
+          <Text style={styles.stateBody}>Loading machines…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   // Open modal for Adding
   const handleOpenAdd = () => {
@@ -111,12 +189,12 @@ export default function ManageMachinesScreen() {
 
     try {
       if (editingMachine) {
-        // Update existing machine
+        // Update existing machine (empty slotId clears the illustration slot)
         const res = await updateMachineInProperty(propertyId, editingMachine.id, {
           label,
           location,
           status,
-          slotId: slotId || undefined,
+          slotId: slotId,
         });
 
         if (!res.success) {
@@ -127,7 +205,7 @@ export default function ManageMachinesScreen() {
 
         Alert.alert('Machine Updated', `"${res.machine?.label}" has been updated.`);
       } else {
-        // Add new machine with unique stable ID
+        // Add new machine with stable server ID + per-property code
         const res = await addMachineToProperty(propertyId, {
           label,
           location,
@@ -146,7 +224,7 @@ export default function ManageMachinesScreen() {
 
       setModalVisible(false);
     } catch (e: any) {
-      setFormError(e?.message || 'An unexpected storage error occurred.');
+      setFormError(e?.message || 'An unexpected error occurred while saving.');
     } finally {
       setIsSubmitting(false);
     }
@@ -156,7 +234,7 @@ export default function ManageMachinesScreen() {
   const handleConfirmRemove = (machine: Machine) => {
     Alert.alert(
       'Remove Washing Machine?',
-      `Are you sure you want to remove "${machine.label}" (${machine.id}) from ${property.propertyName}?\n\nThis will remove it from the laundry room and machine list.`,
+      `Are you sure you want to remove "${machine.label}"${machine.code ? ` (${machine.code})` : ''} from ${property.propertyName}?\n\nThis removes it from the laundry room and machine list. Its recorded wash history will also be removed. Machines with an active wash session cannot be removed.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -165,29 +243,10 @@ export default function ManageMachinesScreen() {
           onPress: async () => {
             const res = await removeMachineFromProperty(propertyId, machine.id);
             if (!res.success) {
-              Alert.alert('Cannot Remove Machine', res.error);
+              Alert.alert('Cannot Remove Machine', res.error || 'Failed to remove machine.');
             } else {
               Alert.alert('Machine Removed', `"${machine.label}" was removed successfully.`);
             }
-          },
-        },
-      ]
-    );
-  };
-
-  // Reset to default seed (Dev convenience)
-  const handleResetToSeed = () => {
-    Alert.alert(
-      'Reset Property Inventory?',
-      `Reset ${property.propertyName}'s inventory back to its original test seed? Custom machines added during this session will be cleared.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset',
-          style: 'destructive',
-          onPress: async () => {
-            await resetPropertyToSeed(propertyId);
-            Alert.alert('Inventory Reset', 'Property restored to original seed inventory.');
           },
         },
       ]
@@ -235,15 +294,16 @@ export default function ManageMachinesScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Development Banner (Requirement 9) */}
+        {/* Staff Banner */}
         <View style={styles.devNoticeBanner}>
           <View style={styles.devNoticeHeader}>
             <Text style={styles.devNoticeIcon}>🛠️</Text>
-            <Text style={styles.devNoticeTitle}>STAFF & DEVELOPER PREVIEW</Text>
+            <Text style={styles.devNoticeTitle}>OWNER / ADMIN INVENTORY</Text>
           </View>
           <Text style={styles.devNoticeBody}>
-            Owner authentication is not yet connected in this phase. Changes made here persist
-            independently in local AsyncStorage for {property.propertyName}.
+            Changes here are saved to the server for {property.propertyName} and visible to every
+            resident of this property. Machines with an active wash session cannot be removed or
+            taken out of service.
           </Text>
         </View>
 
@@ -313,7 +373,9 @@ export default function ManageMachinesScreen() {
                     <View style={styles.machineItemTop}>
                       <View style={styles.machineItemTitleWrap}>
                         <Text style={styles.machineItemName}>{machine.label}</Text>
-                        <Text style={styles.machineItemId}>ID: {machine.id}</Text>
+                        <Text style={styles.machineItemId}>
+                          {machine.code ? `Machine code ${machine.code}` : 'Uncoded machine'}
+                        </Text>
                       </View>
                       <View style={[styles.statusPill, { backgroundColor: badge.bg }]}>
                         <Text style={[styles.statusPillText, { color: badge.color }]}>
@@ -363,13 +425,10 @@ export default function ManageMachinesScreen() {
           )}
         </View>
 
-        {/* Dev Tools Footer */}
+        {/* Server scope footer */}
         <View style={styles.footerSection}>
-          <Pressable style={styles.resetBtn} onPress={handleResetToSeed}>
-            <Text style={styles.resetBtnText}>↺ Reset to Scenario Seed</Text>
-          </Pressable>
           <Text style={styles.footerDisclaimer}>
-            Isolated property scope: {propertyId} · Active scenario: {activeScenario}
+            Property scope: {property.propertyName} · Inventory synced with Supabase
           </Text>
         </View>
       </ScrollView>
@@ -393,7 +452,7 @@ export default function ManageMachinesScreen() {
                   {editingMachine ? 'Edit Machine' : 'Add New Machine'}
                 </Text>
                 <Text style={styles.modalSubtitle}>
-                  {property.propertyName} ({propertyId})
+                  {property.propertyName} · {property.location || 'Ground Floor'}
                 </Text>
               </View>
               <Pressable
@@ -450,25 +509,31 @@ export default function ManageMachinesScreen() {
                 />
               </View>
 
-              {/* Initial Status */}
+              {/* Machine Status */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Machine Status</Text>
                 <View style={styles.statusSegmentRow}>
                   {(
                     [
-                      { key: 'available', label: 'Available' },
-                      { key: 'occupied', label: 'In Use' },
-                      { key: 'maintenance', label: 'Out of Service' },
-                    ] as const
+                      ...(editingMachine?.status === 'occupied'
+                        ? [{ key: 'occupied' as const, label: 'In Use' }]
+                        : []),
+                      { key: 'available' as const, label: 'Available' },
+                      { key: 'maintenance' as const, label: 'Out of Service' },
+                    ]
                   ).map((s) => {
                     const isSelected = status === s.key;
+                    const lockedByActiveSession =
+                      editingMachine?.status === 'occupied';
                     return (
                       <Pressable
                         key={s.key}
                         style={[
                           styles.statusSegmentBtn,
                           isSelected && styles.statusSegmentBtnSelected,
+                          lockedByActiveSession && { opacity: 0.7 },
                         ]}
+                        disabled={lockedByActiveSession}
                         onPress={() => setStatus(s.key)}
                       >
                         <Text
@@ -483,6 +548,11 @@ export default function ManageMachinesScreen() {
                     );
                   })}
                 </View>
+                <Text style={styles.fieldHint}>
+                  {editingMachine?.status === 'occupied'
+                    ? 'In Use is controlled by the active wash session. Complete the session before changing status.'
+                    : 'In Use is set automatically when a resident starts a wash session.'}
+                </Text>
               </View>
 
               {/* Illustrated Room Slot Assignment */}
@@ -528,12 +598,8 @@ export default function ManageMachinesScreen() {
                         onPress={() => {
                           if (isTaken) {
                             Alert.alert(
-                              'Slot Occupied',
-                              `Slot ${s} is already assigned to "${occupant?.label}". Reassigning will detach it from that machine.`,
-                              [
-                                { text: 'Cancel', style: 'cancel' },
-                                { text: 'Reassign', onPress: () => setSlotId(s) },
-                              ]
+                              'Slot Already Assigned',
+                              `Slot ${s} is already assigned to "${occupant?.label}". Edit that machine first to free the slot, then try again.`,
                             );
                           } else {
                             setSlotId(s);
@@ -609,6 +675,46 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: NestColors.forestGreen,
   },
+  stateWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    backgroundColor: NestColors.warmOffWhite,
+  },
+  stateCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: NestColors.border,
+  },
+  stateEmoji: { fontSize: 44, marginBottom: 12 },
+  stateTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: NestColors.darkText,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  stateBody: {
+    fontSize: 14,
+    color: NestColors.secondaryText,
+    textAlign: 'center',
+    lineHeight: 21,
+  },
+  stateBtn: {
+    marginTop: 18,
+    backgroundColor: NestColors.forestGreen,
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  stateBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
   scrollView: {
     flex: 1,
     backgroundColor: NestColors.warmOffWhite,
@@ -902,23 +1008,11 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
   },
-  resetBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: NestColors.border,
-    backgroundColor: '#FFFFFF',
-  },
-  resetBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: NestColors.secondaryText,
-  },
   footerDisclaimer: {
     fontSize: 10,
     color: '#9CA3AF',
     fontStyle: 'italic',
+    textAlign: 'center',
   },
 
   // ─── Modal Styles ───────────────────────────────────────────────────────────
