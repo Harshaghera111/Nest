@@ -197,9 +197,18 @@ export async function fetchMyProperties(): Promise<MyPropertiesResult> {
   if (!isSupabaseConfigured) return { success: false, message: CONFIG_ERROR };
 
   try {
+    const { data: authData, error: authError } = await supabase.auth.getSession();
+    const userId = authData.session?.user?.id;
+    if (authError || !userId) {
+      return { success: false, message: 'Authentication required. Please sign in again.' };
+    }
+
+    // RLS on property_members allows members to see everyone in their
+    // properties, so this query must explicitly scope to the current user.
     const { data, error } = await supabase
       .from('property_members')
       .select('role, properties(id, name, location)')
+      .eq('user_id', userId)
       .order('created_at', { ascending: true });
     if (error) {
       return {
@@ -215,11 +224,15 @@ export async function fetchMyProperties(): Promise<MyPropertiesResult> {
     }
 
     const results: MyProperty[] = [];
+    const seenPropertyIds = new Set<string>();
     for (const row of data as any[]) {
       const prop = Array.isArray(row.properties) ? row.properties[0] : row.properties;
       if (!prop?.id) continue;
+      const propertyId = String(prop.id);
+      if (seenPropertyIds.has(propertyId)) continue;
+      seenPropertyIds.add(propertyId);
       results.push({
-        propertyId: String(prop.id),
+        propertyId,
         propertyName: String(prop.name || 'Property'),
         location: String(prop.location || ''),
         role: isRole(row.role) ? row.role : 'resident',
