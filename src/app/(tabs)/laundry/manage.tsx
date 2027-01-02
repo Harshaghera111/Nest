@@ -15,7 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
-import { NestColors } from '@/constants/theme';
+import { NestWorld as W } from '@/constants/theme';
+import { WorldHeader } from '@/components/ui/NestWorld';
 import { Machine, MachineStatus } from '@/data/mockData';
 import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
 import {
@@ -33,9 +34,9 @@ import { refreshWorkspace } from '@/store/workspaceStore';
 function getStatusBadge(status: MachineStatus) {
   switch (status) {
     case 'available':
-      return { bg: NestColors.available + '18', color: '#1B4332', label: 'Available' };
+      return { bg: '#2E9C70' + '18', color: '#1B4332', label: 'Available' };
     case 'occupied':
-      return { bg: NestColors.occupied + '18', color: '#7C2D12', label: 'In Use' };
+      return { bg: W.coral + '18', color: '#7C2D12', label: 'In Use' };
     case 'maintenance':
       return { bg: '#E5E7EB', color: '#374151', label: 'Out of Service' };
   }
@@ -258,36 +259,28 @@ export default function ManageMachinesScreen() {
       <StatusBar style="light" />
 
       {/* Navigation Header */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace('/laundry' as any);
-            }
-          }}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back to Laundry Room"
-        >
-          <Text style={styles.backChevron}>‹</Text>
-        </Pressable>
-        <View style={styles.topBarTitles}>
-          <Text style={styles.topBarTitle}>Manage Machines</Text>
-          <Text style={styles.topBarSub}>
-            {property.propertyName} · {property.location}
-          </Text>
-        </View>
-        <Pressable
-          onPress={handleOpenAdd}
-          style={styles.addNavBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Add new machine"
-        >
-          <Text style={styles.addNavBtnText}>＋ Add</Text>
-        </Pressable>
-      </View>
+      <WorldHeader
+        title="Manage Machines"
+        subtitle={`${property.propertyName} · ${property.location}`}
+        onBack={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace('/laundry' as any);
+          }
+        }}
+        onBackLabel="Go back to Laundry Room"
+        right={
+          <Pressable
+            onPress={handleOpenAdd}
+            style={styles.addNavBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Add new machine"
+          >
+            <Text style={styles.addNavBtnText}>＋ Add</Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -316,14 +309,14 @@ export default function ManageMachinesScreen() {
             </View>
             <View style={styles.summaryDivider} />
             <View>
-              <Text style={[styles.summaryCount, { color: NestColors.available }]}>
+              <Text style={[styles.summaryCount, { color: '#2E9C70' }]}>
                 {machines.filter((m) => m.status === 'available').length}
               </Text>
               <Text style={styles.summaryCountLabel}>Available</Text>
             </View>
             <View style={styles.summaryDivider} />
             <View>
-              <Text style={[styles.summaryCount, { color: NestColors.occupied }]}>
+              <Text style={[styles.summaryCount, { color: W.coral }]}>
                 {machines.filter((m) => m.status === 'occupied').length}
               </Text>
               <Text style={styles.summaryCountLabel}>In Use</Text>
@@ -673,14 +666,14 @@ export default function ManageMachinesScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
   },
   stateWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
-    backgroundColor: NestColors.warmOffWhite,
+    backgroundColor: W.bg,
   },
   stateCard: {
     width: '100%',
@@ -689,25 +682,25 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
   },
   stateEmoji: { fontSize: 44, marginBottom: 12 },
   stateTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
     textAlign: 'center',
     marginBottom: 8,
   },
   stateBody: {
     fontSize: 14,
-    color: NestColors.secondaryText,
+    color: W.muted,
     textAlign: 'center',
     lineHeight: 21,
   },
   stateBtn: {
     marginTop: 18,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 24,
@@ -717,7 +710,7 @@ const styles = StyleSheet.create({
   stateBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
   scrollView: {
     flex: 1,
-    backgroundColor: NestColors.warmOffWhite,
+    backgroundColor: W.bg,
   },
   scrollContent: {
     paddingBottom: Platform.OS === 'ios' ? 100 : 80,
@@ -730,7 +723,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
   },
   backBtn: {
     width: 36,
@@ -762,24 +755,24 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   addNavBtn: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: W.mint,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: 14,
   },
   addNavBtnText: {
     fontSize: 12,
-    fontWeight: '800',
-    color: NestColors.forestGreen,
+    fontWeight: '900',
+    color: W.forestDeep,
   },
 
   // ─── Development Notice Banner ─────────────────────────────────────────────
   devNoticeBanner: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: W.mintSoft,
     borderBottomWidth: 1,
-    borderBottomColor: '#FDE68A',
+    borderBottomColor: '#CDE4D8',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 11,
   },
   devNoticeHeader: {
     flexDirection: 'row',
@@ -810,7 +803,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
@@ -825,20 +818,20 @@ const styles = StyleSheet.create({
   summaryCount: {
     fontSize: 20,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
     textAlign: 'center',
   },
   summaryCountLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginTop: 2,
     textAlign: 'center',
   },
   summaryDivider: {
     width: 1,
     height: 28,
-    backgroundColor: NestColors.border,
+    backgroundColor: W.border,
   },
 
   // ─── List Section ──────────────────────────────────────────────────────────
@@ -852,11 +845,11 @@ const styles = StyleSheet.create({
   listTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   listSub: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginTop: 2,
   },
 
@@ -868,7 +861,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
@@ -887,7 +880,7 @@ const styles = StyleSheet.create({
   machineItemName: {
     fontSize: 16,
     fontWeight: '700',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   machineItemId: {
     fontSize: 10,
@@ -913,20 +906,20 @@ const styles = StyleSheet.create({
   },
   machineMetaText: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
   },
   metaDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: NestColors.border,
+    backgroundColor: W.border,
   },
   machineSlotText: {
     fontSize: 11,
     fontWeight: '600',
   },
   slotAssigned: {
-    color: NestColors.forestGreen,
+    color: W.forest,
   },
   slotUnassigned: {
     color: '#6B7280',
@@ -948,7 +941,7 @@ const styles = StyleSheet.create({
   actionBtnEditText: {
     fontSize: 12,
     fontWeight: '700',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   actionBtnDelete: {
     paddingHorizontal: 12,
@@ -969,7 +962,7 @@ const styles = StyleSheet.create({
     padding: 28,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     marginVertical: 10,
   },
   emptyIcon: {
@@ -979,18 +972,18 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
     marginBottom: 4,
   },
   emptySub: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 16,
   },
   emptyAddBtn: {
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     paddingHorizontal: 18,
     paddingVertical: 10,
     borderRadius: 14,
@@ -1041,11 +1034,11 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   modalSubtitle: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginTop: 2,
   },
   modalCloseBtn: {
@@ -1083,7 +1076,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: NestColors.darkText,
+    color: W.ink,
     marginBottom: 6,
   },
   fieldRequired: {
@@ -1096,19 +1089,19 @@ const styles = StyleSheet.create({
   },
   fieldHint: {
     fontSize: 11,
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginBottom: 8,
     lineHeight: 15,
   },
   textInput: {
     backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    color: NestColors.darkText,
+    color: W.ink,
   },
   statusSegmentRow: {
     flexDirection: 'row',
@@ -1124,8 +1117,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   statusSegmentBtnSelected: {
-    backgroundColor: NestColors.forestGreen + '12',
-    borderColor: NestColors.forestGreen,
+    backgroundColor: W.forest + '12',
+    borderColor: W.forest,
   },
   statusSegmentText: {
     fontSize: 11,
@@ -1133,7 +1126,7 @@ const styles = StyleSheet.create({
     color: '#6B7280',
   },
   statusSegmentTextSelected: {
-    color: NestColors.forestGreen,
+    color: W.forest,
     fontWeight: '800',
   },
 
@@ -1144,13 +1137,13 @@ const styles = StyleSheet.create({
   slotOption: {
     backgroundColor: '#F9FAFB',
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     borderRadius: 12,
     padding: 10,
   },
   slotOptionSelected: {
-    borderColor: NestColors.forestGreen,
-    backgroundColor: NestColors.forestGreen + '08',
+    borderColor: W.forest,
+    backgroundColor: W.forest + '08',
   },
   slotOptionTaken: {
     opacity: 0.75,
@@ -1165,7 +1158,7 @@ const styles = StyleSheet.create({
   slotOptionKey: {
     fontSize: 13,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   slotOccupantText: {
     fontSize: 11,
@@ -1174,17 +1167,17 @@ const styles = StyleSheet.create({
   slotOptionText: {
     fontSize: 13,
     fontWeight: '600',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   slotOptionTextSelected: {
-    color: NestColors.forestGreen,
+    color: W.forest,
   },
   slotDescText: {
     fontSize: 11,
-    color: NestColors.secondaryText,
+    color: W.muted,
   },
   slotOptionDescSelected: {
-    color: NestColors.forestGreen,
+    color: W.forest,
   },
 
   // Modal Footer
@@ -1213,7 +1206,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     alignItems: 'center',
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
   },
   modalSubmitBtnText: {
     fontSize: 14,

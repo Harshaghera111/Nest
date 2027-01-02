@@ -15,16 +15,18 @@ import {
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 
+import { NestWorld as W } from '@/constants/theme';
+
 const C = {
-  green:     '#174D3A',
-  border:    '#D8E0D9',
-  bg:        '#FFFFFF',
-  label:     '#374840',
-  input:     '#111E18',
-  muted:     '#8EA89A',
-  error:     '#C0544A',
-  errorBg:   '#FAE8E6',
-  focus:     '#174D3A',
+  green: W.forest,
+  border: W.border,
+  bg: W.surface,
+  label: '#374840',
+  input: W.ink,
+  muted: W.faint,
+  error: '#B5482F',
+  errorBg: W.coralSoft,
+  focus: W.forest,
 } as const;
 
 type Props = TextInputProps & {
@@ -47,11 +49,13 @@ export function FormField({
   return (
     <View style={[styles.container, containerStyle]}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[
-        styles.inputRow,
-        focused && styles.inputRowFocused,
-        !!error && styles.inputRowError,
-      ]}>
+      <View
+        style={[
+          styles.inputRow,
+          focused && styles.inputRowFocused,
+          !!error && styles.inputRowError,
+        ]}
+      >
         <TextInput
           style={styles.input}
           placeholderTextColor={C.muted}
@@ -64,14 +68,18 @@ export function FormField({
         />
         {isPassword && (
           <Pressable
-            onPress={() => setVisible(v => !v)}
+            onPress={() => setVisible((v) => !v)}
             style={styles.eyeBtn}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={visible ? 'Hide password' : 'Show password'}
           >
             <SymbolView
-              name={visible
-                ? ({ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' } as any)
-                : ({ ios: 'eye',       android: 'visibility',     web: 'visibility'     } as any)}
+              name={
+                visible
+                  ? ({ ios: 'eye.slash', android: 'visibility_off', web: 'visibility_off' } as any)
+                  : ({ ios: 'eye', android: 'visibility', web: 'visibility' } as any)
+              }
               size={18}
               tintColor={C.muted}
             />
@@ -105,6 +113,8 @@ export function PrimaryButton({
         style,
       ]}
       android_ripple={{ color: 'rgba(255,255,255,0.15)' }}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
     >
       <Text style={styles.btnText}>{label}</Text>
     </Pressable>
@@ -114,11 +124,11 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   container: { marginBottom: 16 },
   label: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '800',
     color: C.label,
     marginBottom: 7,
-    letterSpacing: 0.1,
+    letterSpacing: 0.2,
   },
   inputRow: {
     flexDirection: 'row',
@@ -126,11 +136,11 @@ const styles = StyleSheet.create({
     backgroundColor: C.bg,
     borderWidth: 1.5,
     borderColor: C.border,
-    borderRadius: 12,
+    borderRadius: 15,
     paddingHorizontal: 14,
-    height: 50,
+    height: 52,
   },
-  inputRowFocused: { borderColor: C.focus },
+  inputRowFocused: { borderColor: C.focus, backgroundColor: W.surfaceWarm },
   inputRowError: { borderColor: C.error, backgroundColor: C.errorBg },
   input: {
     flex: 1,
@@ -144,24 +154,25 @@ const styles = StyleSheet.create({
     color: C.error,
     marginTop: 5,
     marginLeft: 2,
+    fontWeight: '600',
   },
   btn: {
-    backgroundColor: '#174D3A',
-    borderRadius: 14,
-    height: 52,
+    backgroundColor: W.forest,
+    borderRadius: 17,
+    height: 54,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 3,
-    shadowColor: '#174D3A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+    elevation: 4,
+    shadowColor: W.forest,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
   },
-  btnDisabled: { backgroundColor: '#A8C5AE', elevation: 0, shadowOpacity: 0 },
-  btnPressed: { opacity: 0.88 },
+  btnDisabled: { backgroundColor: W.sage, elevation: 0, shadowOpacity: 0 },
+  btnPressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
   btnText: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.2,
   },

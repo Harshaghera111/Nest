@@ -25,7 +25,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
-import { NestColors } from '@/constants/theme';
+import { NestWorld as W } from '@/constants/theme';
+import { WorldHeader } from '@/components/ui/NestWorld';
 import { useWorkspace } from '@/hooks/useActiveProperty';
 import { createInviteCode } from '@/store/propertyStore';
 import {
@@ -80,7 +81,7 @@ function getInviteStatus(invite: PropertyInvite): {
   if (invite.maxUses !== null && invite.usesCount >= invite.maxUses) {
     return { label: 'Used up', color: '#6B7280', bg: '#F3F4F6', isActive: false };
   }
-  return { label: 'Active', color: '#1B4332', bg: NestColors.available + '20', isActive: true };
+  return { label: 'Active', color: '#1B4332', bg: '#2E9C70' + '20', isActive: true };
 }
 
 function memberDisplayName(member: PropertyMemberInfo): string {
@@ -390,37 +391,29 @@ export default function OwnerToolsScreen() {
       <StatusBar style="light" />
 
       {/* Navigation Header */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace('/profile' as any);
-            }
-          }}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back to Profile"
-        >
-          <Text style={styles.backChevron}>‹</Text>
-        </Pressable>
-        <View style={styles.topBarTitles}>
-          <Text style={styles.topBarTitle}>Owner Tools</Text>
-          <Text style={styles.topBarSub}>
-            {property.propertyName} · {viewerRole}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => loadSnapshot()}
-          style={styles.refreshNavBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Refresh owner tools"
-          disabled={refreshing}
-        >
-          <Text style={styles.refreshNavBtnText}>{refreshing ? '…' : '↻'}</Text>
-        </Pressable>
-      </View>
+      <WorldHeader
+        title="Owner Tools"
+        subtitle={`${property.propertyName} · ${viewerRole}`}
+        onBack={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace('/profile' as any);
+          }
+        }}
+        onBackLabel="Go back to Profile"
+        right={
+          <Pressable
+            onPress={() => loadSnapshot()}
+            style={styles.refreshNavBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Refresh owner tools"
+            disabled={refreshing}
+          >
+            <Text style={styles.refreshNavBtnText}>{refreshing ? '…' : '↻'}</Text>
+          </Pressable>
+        }
+      />
 
       <ScrollView
         style={styles.scrollView}
@@ -430,8 +423,8 @@ export default function OwnerToolsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadSnapshot()}
-            tintColor={NestColors.forestGreen}
-            colors={[NestColors.forestGreen]}
+            tintColor={W.forest}
+            colors={[W.forest]}
           />
         }
       >
@@ -458,7 +451,7 @@ export default function OwnerToolsScreen() {
 
         {loading && !snapshot ? (
           <View style={styles.loadingCard}>
-            <ActivityIndicator color={NestColors.forestGreen} />
+            <ActivityIndicator color={W.forest} />
             <Text style={styles.loadingText}>Loading owner tools…</Text>
           </View>
         ) : (
@@ -669,7 +662,7 @@ export default function OwnerToolsScreen() {
                         ? '#92400E'
                         : member.role === 'admin'
                           ? '#1E40AF'
-                          : NestColors.secondaryText;
+                          : W.muted;
                     const roleBg =
                       member.role === 'owner'
                         ? '#FEF3C7'
@@ -829,14 +822,14 @@ export default function OwnerToolsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
   },
   stateWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 24,
-    backgroundColor: NestColors.warmOffWhite,
+    backgroundColor: W.bg,
   },
   stateCard: {
     width: '100%',
@@ -845,25 +838,25 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
   },
   stateEmoji: { fontSize: 44, marginBottom: 12 },
   stateTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
     textAlign: 'center',
     marginBottom: 8,
   },
   stateBody: {
     fontSize: 14,
-    color: NestColors.secondaryText,
+    color: W.muted,
     textAlign: 'center',
     lineHeight: 21,
   },
   stateBtn: {
     marginTop: 18,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 24,
@@ -878,7 +871,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
   },
   backBtn: {
     width: 36,
@@ -925,23 +918,23 @@ const styles = StyleSheet.create({
 
   scrollView: {
     flex: 1,
-    backgroundColor: NestColors.warmOffWhite,
+    backgroundColor: W.bg,
   },
   scrollContent: {
     paddingBottom: Platform.OS === 'ios' ? 100 : 80,
   },
 
   serverBanner: {
-    backgroundColor: '#EBF2ED',
+    backgroundColor: W.mintSoft,
     borderBottomWidth: 1,
-    borderBottomColor: '#D8E0D9',
+    borderBottomColor: '#CDE4D8',
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 11,
   },
   serverBannerTitle: {
     fontSize: 10,
     fontWeight: '800',
-    color: NestColors.forestGreen,
+    color: W.forest,
     letterSpacing: 0.8,
     marginBottom: 2,
   },
@@ -980,7 +973,7 @@ const styles = StyleSheet.create({
   errorRetryBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: NestColors.forestGreen,
+    color: W.forest,
   },
 
   loadingCard: {
@@ -992,11 +985,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
   },
   loadingText: {
     fontSize: 13,
-    color: NestColors.secondaryText,
+    color: W.muted,
   },
 
   section: {
@@ -1012,11 +1005,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   sectionSub: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginTop: 2,
   },
 
@@ -1025,7 +1018,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     marginBottom: 10,
   },
   fieldLabel: {
@@ -1048,8 +1041,8 @@ const styles = StyleSheet.create({
     borderColor: '#E1E8E3',
   },
   segmentBtnSelected: {
-    backgroundColor: NestColors.forestGreen,
-    borderColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
+    borderColor: W.forest,
   },
   segmentBtnText: {
     fontSize: 12,
@@ -1061,7 +1054,7 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     marginTop: 16,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     borderRadius: 14,
     paddingVertical: 13,
     alignItems: 'center',
@@ -1087,24 +1080,24 @@ const styles = StyleSheet.create({
   latestInviteLabel: {
     fontSize: 9,
     fontWeight: '800',
-    color: NestColors.secondaryText,
+    color: W.muted,
     letterSpacing: 0.8,
   },
   latestInviteCode: {
     fontSize: 22,
     fontWeight: '800',
-    color: NestColors.forestGreen,
+    color: W.forest,
     letterSpacing: 1.2,
     marginTop: 4,
   },
   latestInviteRole: {
     fontSize: 11,
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginTop: 2,
   },
   shareBtn: {
     marginTop: 10,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     borderRadius: 12,
     paddingHorizontal: 18,
     paddingVertical: 9,
@@ -1123,7 +1116,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
   },
   itemTopRow: {
     flexDirection: 'row',
@@ -1137,12 +1130,12 @@ const styles = StyleSheet.create({
   inviteCode: {
     fontSize: 15,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   itemMeta: {
     fontSize: 11,
-    color: NestColors.secondaryText,
+    color: W.muted,
     marginTop: 3,
     lineHeight: 16,
   },
@@ -1179,7 +1172,7 @@ const styles = StyleSheet.create({
   secondaryActionBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: NestColors.darkText,
+    color: W.ink,
   },
   dangerActionBtn: {
     paddingHorizontal: 12,
@@ -1202,7 +1195,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1217,7 +1210,7 @@ const styles = StyleSheet.create({
   memberName: {
     fontSize: 14,
     fontWeight: '800',
-    color: NestColors.darkText,
+    color: W.ink,
   },
 
   emptyCard: {
@@ -1225,12 +1218,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 18,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     borderStyle: 'dashed',
   },
   emptyCardText: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
     textAlign: 'center',
     lineHeight: 18,
   },

@@ -19,18 +19,20 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
+import { DecorativeBubbles } from '@/components/ui/NestWorld';
+import { NestWorld as W } from '@/constants/theme';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { sendPasswordResetEmail, signInWithEmail } from '@/store/authStore';
 
 const C = {
-  green:  '#174D3A',
-  cream:  '#FAF6F0',
-  white:  '#FFFFFF',
-  text:   '#111E18',
-  muted:  '#6B7F74',
-  sage:   '#A8C5AE',
-  border: '#D8E0D9',
-  error:  '#C0544A',
+  green: W.forest,
+  cream: W.bg,
+  white: W.surface,
+  text: W.ink,
+  muted: W.muted,
+  sage: W.sage,
+  border: W.border,
+  error: '#B5482F',
 } as const;
 
 function validate(email: string, password: string) {
@@ -100,10 +102,14 @@ export default function LoginScreen() {
         >
           {/* Logo */}
           <View style={s.logoArea}>
-            <View style={s.logoCircle}>
-              <Text style={s.logoLeaf}>🌿</Text>
+            <View style={s.logoCard}>
+              <DecorativeBubbles tone="dark" />
+              <View style={s.logoCircle}>
+                <Text style={s.logoLeaf}>🌿</Text>
+              </View>
+              <Text style={s.appName}>Nest</Text>
+              <Text style={s.appTagline}>Shared laundry, sorted.</Text>
             </View>
-            <Text style={s.appName}>Nest</Text>
           </View>
 
           {/* Heading */}
@@ -187,23 +193,36 @@ const s = StyleSheet.create({
     paddingBottom: 40,
     justifyContent: 'center',
   },
-  logoArea: { alignItems: 'center', marginBottom: 32 },
+  logoArea: { alignItems: 'center', marginBottom: 28 },
+  logoCard: {
+    width: '100%',
+    borderRadius: 26,
+    backgroundColor: W.forest,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
   logoCircle: {
-    width: 64,
-    height: 64,
+    width: 62,
+    height: 62,
     borderRadius: 20,
-    backgroundColor: C.green,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 10,
-    elevation: 4,
-    shadowColor: C.green,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
   },
   logoLeaf: { fontSize: 28 },
-  appName: { fontSize: 20, fontWeight: '800', color: C.green, letterSpacing: -0.3 },
+  appName: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
+  appTagline: {
+    fontSize: 11.5,
+    color: 'rgba(255,255,255,0.72)',
+    fontWeight: '600',
+    marginTop: 2,
+  },
   title: {
     fontSize: 28,
     fontWeight: '800',

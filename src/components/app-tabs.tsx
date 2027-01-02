@@ -1,20 +1,21 @@
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { NestColors } from '@/constants/theme';
+import { NestWorld as W } from '@/constants/theme';
+import { Icons, NestIcon, type SymbolName } from '@/components/ui/NestWorld';
 
-// ─── Tab Icons (emoji-based, no custom image required) ────────────────────────
+// ─── Tab Icons ────────────────────────────────────────────────────────────────
 
 function TabIcon({
-  emoji,
+  icon,
   focused,
 }: {
-  emoji: string;
+  icon: SymbolName;
   focused: boolean;
 }) {
   return (
     <View style={[styles.iconWrapper, focused && styles.iconWrapperFocused]}>
-      <Text style={styles.tabEmoji}>{emoji}</Text>
+      <NestIcon name={icon} size={21} color={focused ? W.forest : W.faint} />
     </View>
   );
 }
@@ -26,24 +27,25 @@ export default function AppTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: NestColors.forestGreen,
-        tabBarInactiveTintColor: NestColors.sageGreen,
+        tabBarActiveTintColor: W.forest,
+        tabBarInactiveTintColor: W.faint,
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopColor: NestColors.border,
+          backgroundColor: W.surface,
+          borderTopColor: W.border,
           borderTopWidth: StyleSheet.hairlineWidth,
-          elevation: 8,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.06,
-          shadowRadius: 8,
-          height: Platform.OS === 'ios' ? 88 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+          elevation: 10,
+          shadowColor: '#0E3528',
+          shadowOffset: { width: 0, height: -3 },
+          shadowOpacity: 0.08,
+          shadowRadius: 10,
+          height: Platform.OS === 'ios' ? 88 : 66,
+          paddingBottom: Platform.OS === 'ios' ? 26 : 10,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
+          fontSize: 10.5,
+          fontWeight: '800',
+          letterSpacing: 0.1,
         },
       }}
     >
@@ -51,56 +53,51 @@ export default function AppTabs() {
         name="index"
         options={{
           title: 'Home',
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon icon={focused ? Icons.home : Icons.homeOutline} focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="laundry"
         options={{
           title: 'Laundry',
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🫧" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon={Icons.washer} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="drying"
         options={{
           title: 'Drying',
-          tabBarIcon: ({ focused }) => <TabIcon emoji="💨" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon={Icons.wind} focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ focused }) => <TabIcon emoji="👤" focused={focused} />,
+          tabBarIcon: ({ focused }) => (
+            <TabIcon icon={focused ? Icons.person : Icons.personOutline} focused={focused} />
+          ),
         }}
       />
 
       {/* Hidden screens — accessible via router.push but not shown as tabs */}
-      <Tabs.Screen
-        name="session"
-        options={{ href: null }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{ href: null }}
-      />
+      <Tabs.Screen name="session" options={{ href: null }} />
+      <Tabs.Screen name="explore" options={{ href: null }} />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
   iconWrapper: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: 12,
   },
   iconWrapperFocused: {
-    backgroundColor: NestColors.forestGreen + '15',
-  },
-  tabEmoji: {
-    fontSize: 18,
+    backgroundColor: W.mintSoft,
   },
 });

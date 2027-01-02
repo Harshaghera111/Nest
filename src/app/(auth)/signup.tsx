@@ -19,15 +19,16 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
+import { NestWorld as W } from '@/constants/theme';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { signUpWithEmail } from '@/store/authStore';
 
 const C = {
-  green:  '#174D3A',
-  cream:  '#FAF6F0',
-  text:   '#111E18',
-  muted:  '#6B7F74',
-  error:  '#C0544A',
+  green: W.forest,
+  cream: W.bg,
+  text: W.ink,
+  muted: W.muted,
+  error: '#B5482F',
 } as const;
 
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'confirm', string>>;
@@ -191,8 +192,8 @@ const s = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 40,
   },
-  backBtn: { marginBottom: 28, alignSelf: 'flex-start' },
-  backText: { fontSize: 15, fontWeight: '600', color: C.green },
+  backBtn: { marginBottom: 24, alignSelf: 'flex-start', paddingVertical: 4 },
+  backText: { fontSize: 15, fontWeight: '700', color: C.green },
   title: {
     fontSize: 28,
     fontWeight: '800',
@@ -200,7 +201,7 @@ const s = StyleSheet.create({
     letterSpacing: -0.5,
     marginBottom: 6,
   },
-  subtitle: { fontSize: 15, color: C.muted, marginBottom: 28 },
+  subtitle: { fontSize: 15, color: C.muted, marginBottom: 24, lineHeight: 22 },
   configBanner: {
     backgroundColor: '#FAE8E6',
     borderRadius: 12,

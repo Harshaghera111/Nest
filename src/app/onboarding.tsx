@@ -19,18 +19,21 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { setOnboardingDone } from '@/store/appState';
+import { NestWorld as W } from '@/constants/theme';
 
 const { width: SW } = Dimensions.get('window');
 
 const C = {
-  green:     '#174D3A',
-  greenMid:  '#1E6349',
-  greenLight:'#EBF2ED',
-  cream:     '#FAF6F0',
-  sage:      '#A8C5AE',
-  white:     '#FFFFFF',
-  text:      '#111E18',
-  muted:     '#6B7F74',
+  green: W.forest,
+  greenMid: W.forestMid,
+  greenLight: W.mintSoft,
+  cream: W.bg,
+  sage: W.sage,
+  white: W.surface,
+  text: W.ink,
+  muted: W.muted,
+  gold: W.gold,
+  coral: W.coral,
 } as const;
 
 // ─── Illustrations (pure RN, no external images) ──────────────────────────────
@@ -106,8 +109,8 @@ function IllustrationDrying() {
       {/* Hanging clothes */}
       {[
         { color: '#A8C5AE', label: 'A1 · You' },
-        { color: '#C0544A30', label: 'A2 · Priya' },
-        { color: '#174D3A20', label: 'A3 · Free' },
+        { color: '#FBE7E2', label: 'A2 · Priya' },
+        { color: '#E4F4EC', label: 'A3 · Free' },
       ].map((item, i) => (
         <View key={i} style={[il.hangItem, { left: 28 + i * 72 }]}>
           <View style={[il.clipPin, { backgroundColor: C.green }]} />
@@ -116,6 +119,9 @@ function IllustrationDrying() {
           </View>
         </View>
       ))}
+      <View style={il.demoPill}>
+        <Text style={il.demoPillText}>DEMO PREVIEW</Text>
+      </View>
     </View>
   );
 }
@@ -129,13 +135,13 @@ const PAGES = [
     Illustration: IllustrationSmarter,
   },
   {
-    title: 'No more\nwaiting around.',
-    body: 'Track your wash cycle in real time and get notified when it\'s done.',
+    title: 'Track every\nwash cycle.',
+    body: 'Follow your wash stages and remaining time live. Machines stay reserved until you collect your clothes.',
     Illustration: IllustrationNoWaiting,
   },
   {
-    title: 'Manage your\ndrying spaces.',
-    body: 'Reserve terrace drying spots and see who\'s using what — all from one place.',
+    title: 'Preview drying\nspaces.',
+    body: 'Explore a demo of terrace drying spots. Real drying reservations are coming soon.',
     Illustration: IllustrationDrying,
   },
 ];
@@ -370,6 +376,20 @@ const il = StyleSheet.create({
     position: 'absolute',
     top: 48,
     alignItems: 'center',
+  },
+  demoPill: {
+    position: 'absolute',
+    bottom: 12,
+    backgroundColor: C.gold,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  demoPillText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#5B3E07',
+    letterSpacing: 1,
   },
   clipPin: { width: 6, height: 14, borderRadius: 3 },
   cloth: {

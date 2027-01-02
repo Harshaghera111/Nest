@@ -1,3 +1,12 @@
+/**
+ * src/app/(tabs)/laundry/machine.tsx
+ * Machine Detail — gamified control deck for a single washing machine.
+ *
+ * Starting a wash records a server-backed session (startMachineSession).
+ * Availability is never inferred from the physical machine; residents must
+ * still operate the machine in person.
+ */
+
 import React, { useState, useEffect } from 'react';
 import {
   ScrollView,
@@ -11,12 +20,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { NestColors } from '@/constants/theme';
+import { NestWorld as W } from '@/constants/theme';
 import { getActiveSession, Machine, WashCycle } from '@/data/mockData';
 import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
 import { startMachineSession, subscribeInventory } from '@/store/inventoryStore';
+import {
+  DecorativeBubbles,
+  Icons,
+  LiveDot,
+  MachinePod,
+  NestIcon,
+  PressableScale,
+  SectionHeader,
+  StateCard,
+  WorldHeader,
+  machinePodStatus,
+  worldShared,
+} from '@/components/ui/NestWorld';
 
 // ─── Cycle Selector ───────────────────────────────────────────────────────────
+
+const CYCLE_ICONS = ['⚡', '🌸', '👕', '🧺'];
 
 function CycleSelector({
   cycles,
@@ -29,29 +53,43 @@ function CycleSelector({
   onSelect: (i: number) => void;
   disabled: boolean;
 }) {
-  const cycleIcons = ['⚡', '🌸', '👕', '🧺'];
   return (
     <View style={styles.cyclesGrid}>
-      {cycles.map((cycle, i) => (
-        <Pressable
-          key={cycle.name}
-          style={[
-            styles.cycleCard,
-            selected === i && styles.cycleCardSelected,
-            disabled && styles.cycleCardDisabled,
-          ]}
-          onPress={() => !disabled && onSelect(i)}
-          disabled={disabled}
-        >
-          <Text style={styles.cycleIcon}>{cycleIcons[i] ?? '🫧'}</Text>
-          <Text style={[styles.cycleName, selected === i && styles.cycleNameSelected]}>
-            {cycle.name}
-          </Text>
-          <Text style={[styles.cycleDuration, selected === i && styles.cycleDurationSelected]}>
-            {cycle.duration} min
-          </Text>
-        </Pressable>
-      ))}
+      {cycles.map((cycle, i) => {
+        const isSelected = selected === i;
+        return (
+          <Pressable
+            key={cycle.name}
+            style={[
+              styles.cycleCard,
+              isSelected && styles.cycleCardSelected,
+              disabled && styles.cycleCardDisabled,
+            ]}
+            onPress={() => !disabled && onSelect(i)}
+            disabled={disabled}
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSelected, disabled }}
+            accessibilityLabel={`${cycle.name}, ${cycle.duration} minutes`}
+          >
+            <View style={styles.cycleTopRow}>
+              <View style={[styles.cycleIconWrap, isSelected && styles.cycleIconWrapSelected]}>
+                <Text style={styles.cycleIcon}>{CYCLE_ICONS[i] ?? '🫧'}</Text>
+              </View>
+              {isSelected && (
+                <View style={styles.cycleCheck}>
+                  <NestIcon name={Icons.check} size={12} color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+            <Text style={[styles.cycleName, isSelected && styles.cycleNameSelected]}>
+              {cycle.name}
+            </Text>
+            <Text style={[styles.cycleDuration, isSelected && styles.cycleDurationSelected]}>
+              {cycle.duration} min
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -69,101 +107,58 @@ function StatusBanner({
 }) {
   if (machine.status === 'available') {
     return (
-      <View style={[styles.statusBanner, styles.statusBannerAvailable]}>
-        <View style={[styles.statusBannerDot, { backgroundColor: NestColors.available }]} />
-        <Text style={[styles.statusBannerText, { color: NestColors.available }]}>
-          Available — Ready to use
-        </Text>
+      <View style={[styles.statusBanner, { backgroundColor: W.mintSoft, borderColor: '#CDE8DA' }]}>
+        <View style={styles.bannerIcon}>
+          <Text style={styles.bannerEmoji}>✨</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.statusBannerTitle, { color: '#1B6B4A' }]}>Ready to use</Text>
+          <Text style={styles.statusBannerBody}>Pick a cycle below and reserve this machine.</Text>
+        </View>
       </View>
     );
   }
+
   if (machine.status === 'occupied') {
     const isYou = machine.occupiedBy === 'You';
     const occupant = machine.occupiedBy || 'Resident';
     const endsLabel = liveEndsAt ?? machine.endsAt;
-    const bannerText =
-      isYou && isComplete
-        ? 'In use by You · Cycle complete (collect clothes)'
-        : endsLabel
-          ? `In use by ${occupant} · ends ${endsLabel}`
-          : `In use by ${occupant} · in progress`;
+    const completeAndYours = isYou && isComplete;
+    const title = completeAndYours
+      ? 'Cycle complete — collect your clothes'
+      : isYou
+        ? 'Your wash is running'
+        : `In use by ${occupant}`;
+    const body = completeAndYours
+      ? 'Your laundry is waiting in the drum. Mark the session complete once you collect it.'
+      : endsLabel
+        ? isYou
+          ? `Cycle ends around ${endsLabel}. Nest will not free the machine until you mark it complete.`
+          : `Expected to be free around ${endsLabel}.`
+        : 'Wash in progress.';
 
     return (
-      <View style={[styles.statusBanner, styles.statusBannerOccupied]}>
-        <View
-          style={[
-            styles.statusBannerDot,
-            { backgroundColor: isYou && isComplete ? '#F59E0B' : NestColors.occupied },
-          ]}
-        />
-        <Text style={[styles.statusBannerText, { color: NestColors.occupied }]}>
-          {bannerText}
-        </Text>
+      <View style={[styles.statusBanner, { backgroundColor: W.coralSoft, borderColor: '#F1D2C8' }]}>
+        <View style={[styles.bannerIcon, { backgroundColor: 'rgba(255,255,255,0.65)' }]}>
+          <Text style={styles.bannerEmoji}>{completeAndYours ? '🧺' : '⏳'}</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.statusBannerTitle, { color: '#9C4530' }]}>{title}</Text>
+          <Text style={styles.statusBannerBody}>{body}</Text>
+        </View>
       </View>
     );
   }
-  return (
-    <View style={[styles.statusBanner, styles.statusBannerMaintenance]}>
-      <View style={[styles.statusBannerDot, { backgroundColor: NestColors.maintenance }]} />
-      <Text style={[styles.statusBannerText, { color: '#666' }]}>
-        Currently out of service
-      </Text>
-    </View>
-  );
-}
-
-// ─── Machine Illustration ─────────────────────────────────────────────────────
-
-function MachineIllustration({ machine }: { machine: Machine }) {
-  const isAvailable = machine.status === 'available';
-  const isOccupied = machine.status === 'occupied';
-  const accentColor = isAvailable ? NestColors.available : isOccupied ? NestColors.occupied : NestColors.maintenance;
 
   return (
-    <View style={styles.illustrationContainer}>
-      {/* Machine body */}
-      <View style={[styles.machineOuter, { borderColor: accentColor + '60', shadowColor: accentColor }]}>
-        {/* Top panel */}
-        <View style={styles.machineTopPanel}>
-          <View style={[styles.machineLed, { backgroundColor: accentColor }]} />
-          <View style={[styles.machineLed, { backgroundColor: accentColor + '60' }]} />
-          <View style={[styles.machineLed, { backgroundColor: NestColors.border }]} />
-        </View>
-        {/* Drum */}
-        <View style={[styles.largeDrum, { borderColor: accentColor }]}>
-          <View style={[styles.largeDrumInner, { borderColor: accentColor + '50' }]}>
-            <Text style={styles.largeDrumEmoji}>
-              {isAvailable ? '✓' : isOccupied ? '💧' : '🔧'}
-            </Text>
-          </View>
-          {/* Drum bolts */}
-          {[0, 1, 2, 3].map(i => (
-            <View
-              key={i}
-              style={[
-                styles.drumBolt,
-                {
-                  transform: [
-                    { rotate: `${i * 90}deg` },
-                    { translateX: 30 },
-                  ],
-                  backgroundColor: accentColor + '40',
-                },
-              ]}
-            />
-          ))}
-        </View>
-        {/* Bottom controls */}
-        <View style={styles.machineBottomPanel}>
-          <View style={[styles.controlKnob, { borderColor: NestColors.border }]} />
-          <View style={[styles.controlKnob, { borderColor: NestColors.border }]} />
-        </View>
+    <View style={[styles.statusBanner, { backgroundColor: '#EEF0EF', borderColor: '#DDE3DF' }]}>
+      <View style={[styles.bannerIcon, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+        <Text style={styles.bannerEmoji}>🔧</Text>
       </View>
-
-      {/* Status label below */}
-      <Text style={[styles.machineStatusLabel, { color: accentColor }]}>
-        {isAvailable ? 'Available' : isOccupied ? 'In Use' : 'Out of Service'}
-      </Text>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.statusBannerTitle, { color: '#4E5A54' }]}>Out of service</Text>
+        <Text style={styles.statusBannerBody}>This machine is undergoing maintenance.</Text>
+      </View>
     </View>
   );
 }
@@ -182,12 +177,11 @@ export default function MachineDetailScreen() {
     error: inventoryError,
   } = usePropertyInventory(property?.propertyId);
 
-  // Live session for accurate remaining-time calculation
   const [liveSession, setLiveSession] = useState(() =>
     getActiveSession(property?.propertyId),
   );
 
-  const [selectedCycle, setSelectedCycle] = useState(2); // default: Normal
+  const [selectedCycle, setSelectedCycle] = useState(2);
   const [isStarting, setIsStarting] = useState(false);
 
   useEffect(() => {
@@ -195,7 +189,6 @@ export default function MachineDetailScreen() {
     const unsub = subscribeInventory(() => {
       setLiveSession(getActiveSession(propertyId));
     });
-    // Refresh every 15 s so remaining time stays accurate while screen is open
     const timer = setInterval(() => {
       setLiveSession(getActiveSession(propertyId));
     }, 15000);
@@ -227,36 +220,33 @@ export default function MachineDetailScreen() {
     }
 
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{message}</Text>
-          <Pressable onPress={() => router.back()} style={styles.backLinkBtn}>
-            <Text style={styles.backLinkText}>Go Back</Text>
-          </Pressable>
-        </View>
+      <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
+        <StatusBar style="dark" />
+        <StateCard
+          emoji="🧺"
+          title={message}
+          body="Head back to the laundry room to see all available machines."
+          actionLabel="Go Back"
+          onAction={() => (router.canGoBack() ? router.back() : router.replace('/laundry' as any))}
+        />
       </SafeAreaView>
     );
   }
 
   const isAvailable = machine.status === 'available';
-  const cycleLabel = machine.cycles[selectedCycle]?.name ?? 'Normal';
-  const cycleDuration = machine.cycles[selectedCycle]?.duration ?? 55;
+  const effectiveCycleIndex = Math.min(
+    selectedCycle,
+    Math.max(0, machine.cycles.length - 1),
+  );
+  const cycleLabel = machine.cycles[effectiveCycleIndex]?.name ?? 'Normal';
+  const cycleDuration = machine.cycles[effectiveCycleIndex]?.duration ?? 55;
 
-  /**
-   * When the machine is occupied by "You" and a live session exists for this machine,
-   * derive remaining time from the session's wall-clock timestamps so it stays accurate
-   * across restarts and background periods — ignoring the stale machine.remainingMinutes field.
-   */
   const sessionForThisMachine =
     liveSession && liveSession.machineId === machine.id ? liveSession : null;
   const liveRemainingMinutes = sessionForThisMachine
     ? Math.max(sessionForThisMachine.totalMinutes - sessionForThisMachine.elapsedMinutes, 0)
     : machine.remainingMinutes;
 
-  /**
-   * Compute a human-readable "Ends at HH:MM AM/PM" from the session's start + duration,
-   * falling back to the machine's stored endsAt string.
-   */
   const liveEndsAt = sessionForThisMachine
     ? (() => {
         const completionMs =
@@ -271,7 +261,7 @@ export default function MachineDetailScreen() {
 
   const isComplete = Boolean(
     sessionForThisMachine &&
-      (sessionForThisMachine.stage === 'Done' || liveRemainingMinutes === 0)
+      (sessionForThisMachine.stage === 'Done' || liveRemainingMinutes === 0),
   );
 
   function handleStartLaundry() {
@@ -292,14 +282,13 @@ export default function MachineDetailScreen() {
                 property!.propertyId,
                 machine!.id,
                 cycleLabel,
-                cycleDuration
+                cycleDuration,
               );
               if (!res.success) {
                 Alert.alert('Unable to Start', res.error || 'Failed to start session.');
                 setIsStarting(false);
                 return;
               }
-              // Navigate to active session screen
               router.replace({ pathname: '/session' } as any);
             } catch (err) {
               console.error('Error starting session:', err);
@@ -307,81 +296,110 @@ export default function MachineDetailScreen() {
             }
           },
         },
-      ]
+      ],
     );
   }
+
+  const podStatus = machinePodStatus(machine);
+  const podStatusLabel =
+    machine.status === 'available'
+      ? 'Available'
+      : machine.status === 'occupied'
+        ? isComplete && machine.occupiedBy === 'You'
+          ? 'Complete'
+          : 'In use'
+        : 'Out of service';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar style="light" />
 
-      {/* Nav bar */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => {
+      <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
+        <WorldHeader
+          title={machine.label}
+          subtitle={`${machine.code ? `${machine.code} · ` : ''}${machine.location}`}
+          onBack={() => {
             if (router.canGoBack()) {
               router.back();
             } else {
               router.replace('/laundry' as any);
             }
           }}
-          style={styles.backBtn}
+          onBackLabel="Back to laundry room"
         >
-          <Text style={styles.backChevron}>‹</Text>
-        </Pressable>
-        <Text style={styles.topBarTitle}>{machine.label}</Text>
-        <View style={{ width: 36 }} />
-      </View>
-
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Green header zone with illustration */}
-        <View style={styles.headerZone}>
-          <MachineIllustration machine={machine} />
-        </View>
-
-        {/* Body */}
-        <View style={styles.body}>
-          {/* Status banner */}
-          <StatusBanner
-            machine={machine}
-            liveEndsAt={liveEndsAt}
-            isComplete={isComplete}
-          />
-
-          {/* Info row */}
-          <View style={styles.infoRow}>
-            <View style={styles.infoCell}>
-              <Text style={styles.infoLabel}>Location</Text>
-              <Text style={styles.infoValue}>{machine.location}</Text>
+          <View style={styles.podStage}>
+            <DecorativeBubbles tone="dark" style={{ opacity: 0.7 }} />
+            <View style={styles.stageFloor} />
+            <MachinePod status={podStatus} size={124} />
+            <View style={styles.podStatusPill}>
+              {podStatus === 'occupied' && !isComplete ? (
+                <LiveDot color={W.coral} size={6} />
+              ) : (
+                <View
+                  style={[
+                    styles.podStatusDot,
+                    {
+                      backgroundColor:
+                        podStatus === 'available'
+                          ? W.mint
+                          : podStatus === 'occupied'
+                            ? W.gold
+                            : 'rgba(255,255,255,0.55)',
+                    },
+                  ]}
+                />
+              )}
+              <Text style={styles.podStatusText}>{podStatusLabel}</Text>
             </View>
-            <View style={styles.infoSep} />
-            <View style={styles.infoCell}>
-              <Text style={styles.infoLabel}>Last Serviced</Text>
-              <Text style={styles.infoValue}>{machine.lastServiced ?? 'N/A'}</Text>
+          </View>
+        </WorldHeader>
+
+        <View style={styles.body}>
+          <StatusBanner machine={machine} liveEndsAt={liveEndsAt} isComplete={isComplete} />
+
+          {/* Info cards */}
+          <View style={styles.infoRow}>
+            <View style={styles.infoCard}>
+              <Text style={styles.infoLabel}>Location</Text>
+              <Text style={styles.infoValue} numberOfLines={1}>
+                {machine.location}
+              </Text>
+            </View>
+            <View style={styles.infoCard}>
+              <Text style={styles.infoLabel}>Last serviced</Text>
+              <Text style={styles.infoValue} numberOfLines={1}>
+                {machine.lastServiced ?? 'N/A'}
+              </Text>
             </View>
             {liveRemainingMinutes !== undefined && (
-              <>
-                <View style={styles.infoSep} />
-                <View style={styles.infoCell}>
-                  <Text style={styles.infoLabel}>Finishes In</Text>
-                  <Text style={[styles.infoValue, { color: NestColors.occupied }]}>
-                    {liveRemainingMinutes > 0 ? `${liveRemainingMinutes} min` : 'Done'}
-                  </Text>
-                </View>
-              </>
+              <View style={styles.infoCard}>
+                <Text style={styles.infoLabel}>Finishes in</Text>
+                <Text
+                  style={[
+                    styles.infoValue,
+                    { color: liveRemainingMinutes > 0 ? W.coral : '#8A6312' },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {liveRemainingMinutes > 0 ? `${liveRemainingMinutes} min` : 'Done'}
+                </Text>
+              </View>
             )}
           </View>
 
-          {/* Wash cycles */}
-          <Text style={styles.sectionTitle}>Select Wash Cycle</Text>
+          {/* Cycle selector */}
+          <SectionHeader
+            title="Choose a cycle"
+            label={isAvailable ? 'AVAILABLE' : 'LOCKED UNTIL FREE'}
+          />
           <CycleSelector
             cycles={machine.cycles}
-            selected={selectedCycle}
+            selected={effectiveCycleIndex}
             onSelect={setSelectedCycle}
             disabled={!isAvailable}
           />
 
-          {/* Disclaimer for unavailable machines */}
+          {/* Unavailable info */}
           {!isAvailable && (
             <View style={styles.unavailableBox}>
               <Text style={styles.unavailableTitle}>
@@ -399,13 +417,22 @@ export default function MachineDetailScreen() {
                         liveEndsAt ?? machine.endsAt
                           ? ` It should be free around ${liveEndsAt ?? machine.endsAt}.`
                           : ''
-                      } Please check another available machine or come back later.`
-                  : 'This machine is currently undergoing maintenance. Our team is working on it. Please use another machine.'}
+                      } Check another available machine or come back later.`
+                  : 'This machine is currently undergoing maintenance. Please use another machine.'}
               </Text>
               <Text style={styles.unavailableDisclaimer}>
-                ⚠️ Availability reflects the app&apos;s server records and does not detect the physical
-                machine. Please check the laundry room in person.
+                ⚠️ Availability reflects the app&apos;s server records and does not detect the
+                physical machine. Please check the laundry room in person.
               </Text>
+
+              {isComplete && machine.occupiedBy === 'You' && (
+                <PressableScale
+                  style={[styles.completeBtn, { marginTop: 12 }]}
+                  onPress={() => router.push({ pathname: '/session' } as any)}
+                >
+                  <Text style={styles.completeBtnText}>Open My Session →</Text>
+                </PressableScale>
+              )}
             </View>
           )}
 
@@ -413,22 +440,29 @@ export default function MachineDetailScreen() {
           {isAvailable && (
             <View style={styles.actionSection}>
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Estimated Duration</Text>
-                <Text style={styles.summaryValue}>{cycleDuration} minutes</Text>
+                <View>
+                  <Text style={styles.summaryLabel}>Selected cycle</Text>
+                  <Text style={styles.summaryValue}>
+                    {cycleLabel} · {cycleDuration} min
+                  </Text>
+                </View>
+                <View style={styles.summaryChip}>
+                  <Text style={styles.summaryChipText}>🫧 {cycleDuration}m</Text>
+                </View>
               </View>
-              <Pressable
-                style={[styles.startBtn, isStarting && { opacity: 0.7 }]}
+              <PressableScale
+                style={styles.startBtn}
                 onPress={handleStartLaundry}
                 disabled={isStarting}
-                android_ripple={{ color: 'rgba(255,255,255,0.15)' }}
+                accessibilityLabel={`Start ${cycleLabel} wash on ${machine.label}`}
               >
                 <Text style={styles.startBtnText}>
-                  {isStarting ? 'Starting Wash...' : `Start ${cycleLabel} →`}
+                  {isStarting ? 'Starting Wash…' : `Start ${cycleLabel} Wash →`}
                 </Text>
-              </Pressable>
+              </PressableScale>
               <Text style={styles.mockNote}>
-                * Starting a session reserves this machine for every resident of your property. Please
-                operate the physical machine in person.
+                Starting a session reserves this machine for every resident of your property. Please
+                load and operate the physical machine in person.
               </Text>
             </View>
           )}
@@ -443,212 +477,216 @@ export default function MachineDetailScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: NestColors.forestGreen },
-  scroll: { flex: 1 },
+  safeArea: { flex: 1, backgroundColor: W.forest },
+  scroll: { flex: 1, backgroundColor: W.bg },
 
-  errorContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
-  errorText: { fontSize: 16, color: NestColors.secondaryText },
-  backLinkBtn: {
-    backgroundColor: NestColors.forestGreen,
-    borderRadius: 12,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  backLinkText: { color: '#FFFFFF', fontWeight: '700' },
-
-  // Top Bar
-  topBar: {
-    flexDirection: 'row',
+  // Stage
+  podStage: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    backgroundColor: NestColors.forestGreen,
-  },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  backChevron: { fontSize: 28, color: '#FFFFFF', fontWeight: '300', marginTop: -2 },
-  topBarTitle: { fontSize: 17, fontWeight: '700', color: '#FFFFFF' },
-
-  // Header zone
-  headerZone: {
-    backgroundColor: NestColors.forestGreen,
-    alignItems: 'center',
-    paddingBottom: 32,
-    paddingTop: 8,
-  },
-
-  // Machine Illustration
-  illustrationContainer: { alignItems: 'center', gap: 12 },
-  machineOuter: {
-    width: 120,
-    height: 140,
-    borderRadius: 20,
-    borderWidth: 2,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    elevation: 8,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-  },
-  machineTopPanel: { flexDirection: 'row', gap: 6, paddingTop: 2 },
-  machineLed: { width: 8, height: 8, borderRadius: 4 },
-  largeDrum: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 3,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: NestColors.warmOffWhite,
+    justifyContent: 'flex-end',
+    paddingTop: 10,
+    paddingBottom: 6,
+    minHeight: 190,
     position: 'relative',
   },
-  largeDrumInner: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  largeDrumEmoji: { fontSize: 18 },
-  drumBolt: {
+  stageFloor: {
     position: 'absolute',
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    left: 40,
+    right: 40,
+    bottom: 46,
+    height: 2,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 1,
   },
-  machineBottomPanel: { flexDirection: 'row', gap: 10 },
-  controlKnob: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    backgroundColor: NestColors.warmOffWhite,
+  podStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    marginTop: 12,
   },
-  machineStatusLabel: { fontSize: 14, fontWeight: '700', letterSpacing: 0.2 },
+  podStatusDot: { width: 7, height: 7, borderRadius: 3.5 },
+  podStatusText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
 
   // Body
   body: {
-    backgroundColor: NestColors.warmOffWhite,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: W.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginTop: -18,
     paddingTop: 20,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
   },
 
   // Status banner
   statusBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    gap: 12,
+    borderRadius: 18,
     padding: 14,
-    marginBottom: 18,
-    gap: 10,
+    marginBottom: 14,
+    borderWidth: 1,
   },
-  statusBannerAvailable: { backgroundColor: NestColors.available + '15' },
-  statusBannerOccupied: { backgroundColor: NestColors.occupied + '12' },
-  statusBannerMaintenance: { backgroundColor: '#F0F0F0' },
-  statusBannerDot: { width: 10, height: 10, borderRadius: 5 },
-  statusBannerText: { fontSize: 14, fontWeight: '600' },
+  bannerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerEmoji: { fontSize: 19 },
+  statusBannerTitle: { fontSize: 13.5, fontWeight: '800', marginBottom: 2 },
+  statusBannerBody: { fontSize: 11.5, color: W.muted, lineHeight: 16 },
 
   // Info row
   infoRow: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
     flexDirection: 'row',
-    marginBottom: 22,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
+    gap: 8,
+    marginBottom: 20,
   },
-  infoCell: { flex: 1, alignItems: 'center' },
-  infoLabel: { fontSize: 11, color: NestColors.secondaryText, marginBottom: 4, fontWeight: '500' },
-  infoValue: { fontSize: 14, fontWeight: '700', color: NestColors.darkText },
-  infoSep: { width: 1, backgroundColor: NestColors.border, marginVertical: 4 },
+  infoCard: {
+    flex: 1,
+    backgroundColor: W.surface,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: W.border,
+    alignItems: 'center',
+  },
+  infoLabel: {
+    fontSize: 9.5,
+    color: W.faint,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  infoValue: { fontSize: 13, fontWeight: '800', color: W.ink, textAlign: 'center' },
 
   // Cycles
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: NestColors.darkText,
-    marginBottom: 14,
-  },
   cyclesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginBottom: 22,
+    marginBottom: 18,
   },
   cycleCard: {
-    width: '47%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    width: '48.3%',
+    backgroundColor: W.surface,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1.5,
-    borderColor: NestColors.border,
-    alignItems: 'flex-start',
-    elevation: 1,
-    shadowColor: '#000',
+    borderColor: W.border,
+    shadowColor: '#0E3528',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.04,
-    shadowRadius: 3,
+    shadowRadius: 4,
+    elevation: 1,
   },
   cycleCardSelected: {
-    borderColor: NestColors.forestGreen,
-    backgroundColor: NestColors.forestGreen + '08',
+    borderColor: W.forest,
+    backgroundColor: W.mintSoft,
   },
   cycleCardDisabled: { opacity: 0.45 },
-  cycleIcon: { fontSize: 20, marginBottom: 6 },
-  cycleName: { fontSize: 13, fontWeight: '700', color: NestColors.darkText, marginBottom: 2 },
-  cycleNameSelected: { color: NestColors.forestGreen },
-  cycleDuration: { fontSize: 11, color: NestColors.secondaryText },
-  cycleDurationSelected: { color: NestColors.forestGreen },
+  cycleTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  cycleIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: W.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cycleIconWrapSelected: { backgroundColor: 'rgba(255,255,255,0.85)' },
+  cycleIcon: { fontSize: 18 },
+  cycleCheck: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: W.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cycleName: { fontSize: 14, fontWeight: '800', color: W.ink, marginBottom: 2 },
+  cycleNameSelected: { color: W.forestDeep },
+  cycleDuration: { fontSize: 11.5, color: W.muted, fontWeight: '600' },
+  cycleDurationSelected: { color: W.forest },
 
   // Unavailable box
   unavailableBox: {
-    backgroundColor: '#FFF8F6',
-    borderRadius: 16,
+    backgroundColor: W.surface,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: NestColors.occupied + '30',
-    marginBottom: 22,
+    borderColor: W.border,
+    marginBottom: 20,
   },
-  unavailableTitle: { fontSize: 14, fontWeight: '700', color: NestColors.darkText, marginBottom: 8 },
-  unavailableBody: { fontSize: 13, color: NestColors.secondaryText, lineHeight: 19, marginBottom: 12 },
-  unavailableDisclaimer: { fontSize: 11, color: NestColors.secondaryText, fontStyle: 'italic', lineHeight: 16 },
+  unavailableTitle: { fontSize: 14, fontWeight: '800', color: W.ink, marginBottom: 8 },
+  unavailableBody: { fontSize: 12.5, color: W.muted, lineHeight: 19, marginBottom: 12 },
+  unavailableDisclaimer: {
+    fontSize: 11,
+    color: W.faint,
+    fontStyle: 'italic',
+    lineHeight: 16,
+  },
+  completeBtn: {
+    backgroundColor: W.forest,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  completeBtnText: { fontSize: 13, fontWeight: '800', color: '#FFFFFF' },
 
   // Start action
   actionSection: { gap: 12, marginBottom: 24 },
   summaryRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
-  summaryLabel: { fontSize: 14, color: NestColors.secondaryText, fontWeight: '500' },
-  summaryValue: { fontSize: 14, fontWeight: '700', color: NestColors.darkText },
-  startBtn: {
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.surface,
     borderRadius: 16,
+    borderWidth: 1,
+    borderColor: W.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  summaryLabel: { fontSize: 10.5, color: W.faint, fontWeight: '700', marginBottom: 2 },
+  summaryValue: { fontSize: 14, fontWeight: '800', color: W.ink },
+  summaryChip: {
+    backgroundColor: W.mintSoft,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  summaryChipText: { fontSize: 12, fontWeight: '800', color: W.forest },
+  startBtn: {
+    backgroundColor: W.forest,
+    borderRadius: 18,
     paddingVertical: 18,
     alignItems: 'center',
     elevation: 4,
-    shadowColor: NestColors.forestGreen,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
+    shadowColor: W.forest,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.32,
     shadowRadius: 10,
   },
-  startBtnText: { fontSize: 17, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.2 },
+  startBtnText: { fontSize: 16.5, fontWeight: '900', color: '#FFFFFF', letterSpacing: 0.2 },
   mockNote: {
     fontSize: 11,
-    color: NestColors.secondaryText,
+    color: W.faint,
     textAlign: 'center',
     fontStyle: 'italic',
+    lineHeight: 16,
   },
 });

@@ -85,3 +85,33 @@ export const NestColors = {
 } as const;
 
 export type NestColor = keyof typeof NestColors;
+
+/**
+ * Phase 5 visual language — "Nest Laundry World".
+ * Warm cream surfaces, deep forest control decks, mint/sage status cues,
+ * coral for busy pods, and gold for rewards/coming-soon moments.
+ */
+export const NestWorld = {
+  bg: '#F7F3EC',
+  bgDeep: '#EFE9DF',
+  surface: '#FFFFFF',
+  surfaceWarm: '#FFF9EE',
+  forest: '#174D3A',
+  forestDeep: '#0E3528',
+  forestMid: '#1F6149',
+  mint: '#9FE4C2',
+  mintSoft: '#E4F4EC',
+  sage: '#A8C5AE',
+  sageSoft: '#E8F1EB',
+  gold: '#F2C14E',
+  goldSoft: '#FBF1D6',
+  coral: '#E07A5F',
+  coralSoft: '#FAE8E6',
+  sky: '#8ED1E3',
+  skySoft: '#E4F0F5',
+  ink: '#111E18',
+  muted: '#6B7F74',
+  faint: '#93A69B',
+  border: '#E8E2D9',
+  borderGreen: '#D7E4DB',
+} as const;

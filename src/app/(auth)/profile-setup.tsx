@@ -21,18 +21,19 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
+import { NestWorld as W } from '@/constants/theme';
 import { getCachedProfile, getMockProfile } from '@/store/appState';
 import { completeProfileSetup } from '@/store/authStore';
 
 const C = {
-  green:      '#174D3A',
-  greenLight: '#EBF2ED',
-  cream:      '#FAF6F0',
-  white:      '#FFFFFF',
-  text:       '#111E18',
-  muted:      '#6B7F74',
-  border:     '#D8E0D9',
-  sage:       '#A8C5AE',
+  green: W.forest,
+  greenLight: W.mintSoft,
+  cream: W.bg,
+  white: W.surface,
+  text: W.ink,
+  muted: W.muted,
+  border: W.border,
+  sage: W.sage,
 } as const;
 
 export default function ProfileSetupScreen() {

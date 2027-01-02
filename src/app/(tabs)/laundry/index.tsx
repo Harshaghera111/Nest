@@ -1,3 +1,12 @@
+/**
+ * src/app/(tabs)/laundry/index.tsx
+ * Laundry Room — interactive illustrated room + machine pod grid.
+ *
+ * Inventory is property-scoped and server-backed (Supabase via inventoryStore).
+ * Supports any machine count (0, 1, 2 default, 3, 6, 8, 10+). Illustration
+ * hotspots render for slots M1–M3; every machine always appears in the pod grid.
+ */
+
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -12,90 +21,72 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 
-import { NestColors } from '@/constants/theme';
+import { NestWorld as W } from '@/constants/theme';
 import { Machine } from '@/data/mockData';
 import { usePropertyInventory, useRealtimeState, useWorkspace } from '@/hooks/useActiveProperty';
 import { initPropertyInventory } from '@/store/inventoryStore';
 import { refreshWorkspace } from '@/store/workspaceStore';
+import {
+  DecorativeBubbles,
+  Icons,
+  MachinePodCard,
+  NestIcon,
+  PressableScale,
+  SectionHeader,
+  StateCard,
+  WorldHeader,
+  worldShared,
+  worldStyles,
+} from '@/components/ui/NestWorld';
 
-// ─── Hotspot Configuration ────────────────────────────────────────────────────
-// Precise responsive percentage-based coordinates matching assets/images/laundry-room.jpg (1200 x 896)
-type HotspotPosition = {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-};
+// ─── Hotspot positions for laundry-room.jpg (1200 x 896) ──────────────────────
+
+type HotspotPosition = { left: number; top: number; width: number; height: number };
 
 const HOTSPOT_POSITIONS: Record<string, HotspotPosition> = {
-  M1: { left: 47.5, top: 43.0, width: 11.5, height: 23.0 },  // Machine 1 (Left Washer)
-  M2: { left: 58.0, top: 54.0, width: 11.5, height: 23.0 },  // Machine 2 (Center Washer)
-  M3: { left: 68.5, top: 48.0, width: 11.5, height: 23.0 },  // Machine 3 (Right Washer)
+  M1: { left: 47.5, top: 43.0, width: 11.5, height: 23.0 },
+  M2: { left: 58.0, top: 54.0, width: 11.5, height: 23.0 },
+  M3: { left: 68.5, top: 48.0, width: 11.5, height: 23.0 },
 };
 
-// ─── Status Visual Helpers ───────────────────────────────────────────────────
+// ─── Status visual helpers ────────────────────────────────────────────────────
 
-type StatusTheme = {
-  dotColor: string;
-  badgeBg: string;
-  badgeBorder: string;
-  textColor: string;
-  pulseBorder: string;
-  shortLabel: string;
-  fullLabel: string;
-  accessibleDescription: string;
-};
-
-function getStatusTheme(machine: Machine): StatusTheme {
+function hotspotTheme(machine: Machine) {
   switch (machine.status) {
     case 'available':
       return {
-        dotColor: NestColors.available,
-        badgeBg: '#FFFFFF',
-        badgeBorder: 'rgba(82, 183, 136, 0.5)',
-        textColor: '#1E6B47',
-        pulseBorder: 'rgba(82, 183, 136, 0.4)',
-        shortLabel: 'Free',
-        fullLabel: 'Available',
-        accessibleDescription: 'Available and ready for use',
+        dot: '#2E9C70',
+        text: '#1B6B4A',
+        border: 'rgba(46,156,112,0.45)',
+        pulse: 'rgba(46,156,112,0.45)',
+        short: 'Free',
+        full: 'Available and ready for use',
       };
     case 'occupied':
       return {
-        dotColor: NestColors.occupied,
-        badgeBg: '#FFFFFF',
-        badgeBorder: 'rgba(224, 122, 95, 0.5)',
-        textColor: '#A93B24',
-        pulseBorder: 'rgba(224, 122, 95, 0.4)',
-        shortLabel: machine.remainingMinutes !== undefined ? `${machine.remainingMinutes}m` : 'Busy',
-        fullLabel: machine.remainingMinutes !== undefined ? `${machine.remainingMinutes} min left` : 'In Use',
-        accessibleDescription: `In use, finishes in ${machine.remainingMinutes ?? 0} minutes`,
-      };
-    case 'maintenance':
-      return {
-        dotColor: NestColors.maintenance,
-        badgeBg: '#F8F9FA',
-        badgeBorder: 'rgba(176, 190, 197, 0.7)',
-        textColor: '#4B5563',
-        pulseBorder: 'rgba(176, 190, 197, 0.4)',
-        shortLabel: 'Out',
-        fullLabel: 'Under Service',
-        accessibleDescription: 'Out of service for maintenance',
+        dot: W.coral,
+        text: '#9C4530',
+        border: 'rgba(224,122,95,0.5)',
+        pulse: 'rgba(224,122,95,0.45)',
+        short: machine.remainingMinutes !== undefined ? `${machine.remainingMinutes}m` : 'Busy',
+        full:
+          machine.remainingMinutes !== undefined
+            ? `In use, finishes in ${machine.remainingMinutes} minutes`
+            : 'In use',
       };
     default:
       return {
-        dotColor: NestColors.maintenance,
-        badgeBg: '#F8F9FA',
-        badgeBorder: 'rgba(176, 190, 197, 0.7)',
-        textColor: '#4B5563',
-        pulseBorder: 'rgba(176, 190, 197, 0.4)',
-        shortLabel: 'Unknown',
-        fullLabel: 'Unknown Status',
-        accessibleDescription: 'Status currently unknown',
+        dot: '#94A39B',
+        text: '#4E5A54',
+        border: 'rgba(148,163,155,0.55)',
+        pulse: 'rgba(148,163,155,0.4)',
+        short: 'Out',
+        full: 'Out of service for maintenance',
       };
   }
 }
 
-// ─── Header & Dynamic Availability Summary ───────────────────────────────────
+// ─── Header + live summary ────────────────────────────────────────────────────
 
 function LaundryHeader({
   machines,
@@ -113,124 +104,97 @@ function LaundryHeader({
   const occupied = machines.filter((m) => m.status === 'occupied').length;
   const maintenance = machines.filter((m) => m.status === 'maintenance').length;
   const realtime = useRealtimeState();
+
   const syncLabel =
     realtime.status === 'connected'
       ? 'Live updates'
       : realtime.status === 'connecting'
         ? 'Connecting…'
         : 'Updates on refresh';
-  const syncDotColor =
+  const syncColor =
     realtime.status === 'connected'
-      ? NestColors.available
+      ? W.mint
       : realtime.status === 'connecting'
-        ? NestColors.accent
-        : NestColors.maintenance;
+        ? W.sky
+        : 'rgba(255,255,255,0.5)';
 
-  const propertySubtitle = `${propertyName} · ${location}`;
-
-  // Proportions for visual bar with division-by-zero protection
-  const availPct = total > 0 ? Math.round((available / total) * 100) : 0;
-  const occPct = total > 0 ? Math.round((occupied / total) * 100) : 0;
-  const maintPct = total > 0 ? Math.max(0, 100 - availPct - occPct) : 0;
+  const availPct = total > 0 ? available / total : 0;
+  const occPct = total > 0 ? occupied / total : 0;
 
   return (
-    <View style={styles.headerContainer}>
-      {/* Top Nav Bar */}
-      <View style={styles.navBar}>
-        <Pressable
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace('/(tabs)' as any);
-            }
-          }}
-          style={styles.navBackBtn}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Text style={styles.navBackChevron}>‹</Text>
-        </Pressable>
-        <View style={styles.navTitles}>
-          <Text style={styles.navHeaderTitle}>Laundry Room</Text>
-          <Text style={styles.navHeaderSubtitle}>{propertySubtitle}</Text>
+    <WorldHeader
+      title="Laundry Room"
+      subtitle={`${propertyName} · ${location}`}
+      leading={
+        <View style={styles.leadingIcon}>
+          <NestIcon name={Icons.washerFill} size={19} color="#FFFFFF" />
         </View>
-        {canManage ? (
+      }
+      right={
+        canManage ? (
           <Pressable
             onPress={() => router.push('/laundry/manage' as any)}
-            style={styles.navManageBtn}
+            style={({ pressed }) => [styles.headerActionBtn, pressed && { opacity: 0.75 }]}
             accessibilityRole="button"
-            accessibilityLabel="Manage Inventory"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Manage inventory"
+            hitSlop={8}
           >
-            <Text style={styles.navManageBtnText}>⚙️</Text>
+            <NestIcon name={Icons.settings} size={18} color="#FFFFFF" />
           </Pressable>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-      </View>
-
-      {/* Availability Summary Card */}
+        ) : undefined
+      }
+    >
       <View style={styles.summaryCard}>
+        <DecorativeBubbles tone="dark" style={{ opacity: 0.5 }} />
         <View style={styles.summaryTop}>
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.summaryTitle}>
-              {total === 0
-                ? '0 of 0 Machines Free'
-                : `${available} of ${total} Machines Free`}
+              {total === 0 ? 'No machines yet' : `${available} of ${total} ready to wash`}
             </Text>
-            <Text style={styles.summarySubtitle}>
-              {total === 0 ? 'No machines registered' : `Live ${location} capacity`}
+            <Text style={styles.summarySub} numberOfLines={1}>
+              {total === 0 ? 'Ask an owner or admin to add machines' : `Live ${location} capacity`}
             </Text>
           </View>
-          <View style={styles.headerStatusCol}>
-            <View style={styles.openPill}>
-              <View style={styles.openPillDot} />
-              <Text style={styles.openPillText}>Open 24/7</Text>
-            </View>
-            <View style={styles.syncPill}>
-              <View style={[styles.syncPillDot, { backgroundColor: syncDotColor }]} />
-              <Text style={styles.syncPillText}>{syncLabel}</Text>
-            </View>
+          <View style={styles.syncPill}>
+            <View style={[styles.syncDot, { backgroundColor: syncColor }]} />
+            <Text style={styles.syncText}>{syncLabel}</Text>
           </View>
         </View>
 
-        {/* Visual Multi-segment Progress Bar */}
         <View style={styles.progressBar}>
-          {availPct > 0 && (
-            <View style={[styles.progressSegment, { width: `${availPct}%`, backgroundColor: NestColors.available }]} />
+          {available > 0 && (
+            <View style={[styles.progressSegment, { width: `${availPct * 100}%`, backgroundColor: W.mint }]} />
           )}
-          {occPct > 0 && (
-            <View style={[styles.progressSegment, { width: `${occPct}%`, backgroundColor: NestColors.occupied }]} />
+          {occupied > 0 && (
+            <View style={[styles.progressSegment, { width: `${occPct * 100}%`, backgroundColor: W.coral }]} />
           )}
-          {maintPct > 0 && (
-            <View style={[styles.progressSegment, { width: `${maintPct}%`, backgroundColor: NestColors.maintenance }]} />
-          )}
+          {total === 0 && <View style={[styles.progressSegment, { width: '100%', backgroundColor: 'rgba(255,255,255,0.15)' }]} />}
         </View>
 
-        {/* Breakdown Stat Pills */}
         <View style={styles.statPillsRow}>
-          <View style={[styles.statPill, { backgroundColor: NestColors.available + '18' }]}>
-            <View style={[styles.statDot, { backgroundColor: NestColors.available }]} />
-            <Text style={[styles.statText, { color: '#1B4332' }]}>{available} Available</Text>
+          <View style={[styles.statPill, { backgroundColor: 'rgba(159,228,194,0.2)' }]}>
+            <View style={[styles.statDot, { backgroundColor: W.mint }]} />
+            <Text style={[styles.statText, { color: W.mint }]}>{available} Free</Text>
           </View>
-          <View style={[styles.statPill, { backgroundColor: NestColors.occupied + '18' }]}>
-            <View style={[styles.statDot, { backgroundColor: NestColors.occupied }]} />
-            <Text style={[styles.statText, { color: '#7C2D12' }]}>{occupied} In Use</Text>
+          <View style={[styles.statPill, { backgroundColor: 'rgba(224,122,95,0.22)' }]}>
+            <View style={[styles.statDot, { backgroundColor: '#FFA38C' }]} />
+            <Text style={[styles.statText, { color: '#FFC2B3' }]}>{occupied} In use</Text>
           </View>
           {maintenance > 0 && (
-            <View style={[styles.statPill, { backgroundColor: '#E5E7EB' }]}>
-              <View style={[styles.statDot, { backgroundColor: NestColors.maintenance }]} />
-              <Text style={[styles.statText, { color: '#374151' }]}>{maintenance} Service</Text>
+            <View style={[styles.statPill, { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
+              <View style={[styles.statDot, { backgroundColor: 'rgba(255,255,255,0.6)' }]} />
+              <Text style={[styles.statText, { color: 'rgba(255,255,255,0.8)' }]}>
+                {maintenance} Service
+              </Text>
             </View>
           )}
         </View>
       </View>
-    </View>
+    </WorldHeader>
   );
 }
 
-// ─── Illustrated Interactive Room Component ───────────────────────────────────
+// ─── Illustrated interactive room ─────────────────────────────────────────────
 
 function IllustratedRoom({
   machines,
@@ -241,64 +205,59 @@ function IllustratedRoom({
   onSelectMachine: (machineId: string) => void;
   canManage: boolean;
 }) {
-  // Count how many machines have valid visual positions in the current illustration
   const mappedCount = machines.filter(
-    (m) => (m.slotId && HOTSPOT_POSITIONS[m.slotId]) || HOTSPOT_POSITIONS[m.id]
+    (m) => (m.slotId && HOTSPOT_POSITIONS[m.slotId]) || HOTSPOT_POSITIONS[m.id],
   ).length;
 
   return (
     <View style={styles.roomSection}>
-      {/* Interaction Hint */}
       <View style={styles.hintBanner}>
-        <Text style={styles.hintIcon}>👆</Text>
-        <Text style={styles.hintText}>Tap a machine to view its status.</Text>
+        <Text style={styles.hintEmoji}>👆</Text>
+        <Text style={styles.hintText}>
+          Tap a glowing machine pod to open its controls.
+        </Text>
       </View>
 
-      {/* Canvas Frame */}
       <View style={styles.canvasFrame}>
         <View style={styles.canvas}>
-          {/* Static Isometric Laundry Room Illustration */}
           <Image
             source={require('@/assets/images/laundry-room.jpg')}
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={300}
-            accessibilityLabel="Isometric illustrated laundry room with 3 white front-loading washing machines under a wooden counter with forest green cabinets"
+            accessibilityLabel="Illustrated laundry room with front-loading washing machines"
           />
 
-          {/* Empty Room State */}
           {machines.length === 0 && (
             <View style={styles.canvasEmptyOverlay}>
               <Text style={styles.canvasEmptyIcon}>🌿</Text>
-              <Text style={styles.canvasEmptyTitle}>No Machines Assigned</Text>
+              <Text style={styles.canvasEmptyTitle}>No machines assigned</Text>
               <Text style={styles.canvasEmptySub}>
                 {canManage
-                  ? 'This property does not have any active washing machines.'
+                  ? 'This property has no washing machines yet. Add the first one to bring the room to life.'
                   : 'Ask your property owner or admin to add washing machines.'}
               </Text>
               {canManage && (
-                <Pressable
-                  style={styles.canvasEmptyManageBtn}
+                <PressableScale
+                  style={[worldStyles.primaryBtn, { paddingVertical: 11, paddingHorizontal: 16 }]}
                   onPress={() => router.push('/laundry/manage' as any)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Manage Machines"
                 >
-                  <Text style={styles.canvasEmptyManageBtnText}>+ Manage Inventory</Text>
-                </Pressable>
+                  <Text style={[worldStyles.primaryBtnText, { fontSize: 13 }]}>+ Manage Inventory</Text>
+                </PressableScale>
               )}
             </View>
           )}
 
-          {/* Interactive Machine Hotspots — Rendered ONLY for real machines with valid illustration slots */}
           {machines.map((machine) => {
-            const slotKey = machine.slotId ?? (HOTSPOT_POSITIONS[machine.id] ? machine.id : undefined);
+            const slotKey =
+              machine.slotId ?? (HOTSPOT_POSITIONS[machine.id] ? machine.id : undefined);
             if (!slotKey) return null;
             const pos = HOTSPOT_POSITIONS[slotKey];
             if (!pos) return null;
 
-            const theme = getStatusTheme(machine);
-            const shortLabel = machine.slotId ?? (machine.id.length <= 4 ? machine.id : machine.label.slice(0, 3));
-            const compactLabel = `${shortLabel} · ${theme.shortLabel}`;
+            const theme = hotspotTheme(machine);
+            const shortLabel =
+              machine.code || machine.slotId || (machine.id.length <= 4 ? machine.id : machine.label.slice(0, 3));
 
             return (
               <Pressable
@@ -316,63 +275,45 @@ function IllustratedRoom({
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
                 onPress={() => onSelectMachine(machine.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${machine.label}, ${theme.accessibleDescription}`}
-                accessibilityHint="Double tap to open machine details"
+                accessibilityLabel={`${machine.label}, ${theme.full}`}
+                accessibilityHint="Opens machine details"
               >
-                {/* Visual Map-pin Badge Centered on Machine */}
                 <View style={styles.badgeWrapper}>
-                  {/* Floating Pill */}
-                  <View
-                    style={[
-                      styles.hotspotBadge,
-                      {
-                        backgroundColor: theme.badgeBg,
-                        borderColor: theme.badgeBorder,
-                      },
-                    ]}
-                  >
-                    <View style={[styles.badgeDot, { backgroundColor: theme.dotColor }]} />
-                    <Text
-                      style={[styles.badgeLabelText, { color: theme.textColor }]}
-                      numberOfLines={1}
-                      ellipsizeMode="clip"
-                    >
-                      {compactLabel}
+                  <View style={[styles.hotspotBadge, { borderColor: theme.border }]}>
+                    <View style={[styles.badgeDot, { backgroundColor: theme.dot }]} />
+                    <Text style={[styles.badgeLabelText, { color: theme.text }]} numberOfLines={1}>
+                      {shortLabel} · {theme.short}
                     </Text>
                   </View>
-
-                  {/* Downward indicator arrow */}
-                  <View style={[styles.badgePointer, { borderTopColor: theme.badgeBg }]} />
-
-                  {/* Soft target pulse at drum center */}
-                  <View style={[styles.drumTargetRing, { borderColor: theme.pulseBorder }]} />
+                  <View style={styles.badgePointer} />
+                  <View style={[styles.drumTargetRing, { borderColor: theme.pulse }]} />
                 </View>
               </Pressable>
             );
           })}
         </View>
 
-        {/* Canvas Footer */}
         <View style={styles.canvasFooter}>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: NestColors.available }]} />
+            <View style={[styles.legendDot, { backgroundColor: '#2E9C70' }]} />
             <Text style={styles.legendText}>Available</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: NestColors.occupied }]} />
-            <Text style={styles.legendText}>In Use</Text>
+            <View style={[styles.legendDot, { backgroundColor: W.coral }]} />
+            <Text style={styles.legendText}>In use</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: NestColors.maintenance }]} />
-            <Text style={styles.legendText}>Out of Service</Text>
+            <View style={[styles.legendDot, { backgroundColor: '#A7B3AC' }]} />
+            <Text style={styles.legendText}>Service</Text>
           </View>
         </View>
 
-        {/* Note if some machines are in annex bays beyond the 3 room spots */}
         {machines.length > mappedCount && (
           <View style={styles.annexNotice}>
             <Text style={styles.annexNoticeText}>
-              ℹ️ {machines.length - mappedCount} additional machine{machines.length - mappedCount > 1 ? 's are' : ' is'} located in annex bays (accessible in list below).
+              ℹ️ {machines.length - mappedCount} additional{' '}
+              {machines.length - mappedCount > 1 ? 'machines are' : 'machine is'} in annex bays — all
+              available as pods below.
             </Text>
           </View>
         )}
@@ -381,11 +322,11 @@ function IllustratedRoom({
   );
 }
 
-// ─── Compact Machine List (Accessible Alternative) ────────────────────────────
+// ─── Machine pod grid + filters ───────────────────────────────────────────────
 
 type FilterKey = 'all' | 'available' | 'occupied' | 'maintenance';
 
-function CompactMachineList({
+function MachineGrid({
   machines,
   onSelectMachine,
   canManage,
@@ -395,32 +336,27 @@ function CompactMachineList({
   canManage: boolean;
 }) {
   const [filter, setFilter] = useState<FilterKey>('all');
-
-  const filteredMachines =
-    filter === 'all'
-      ? machines
-      : machines.filter((m) => m.status === filter);
+  const filtered = filter === 'all' ? machines : machines.filter((m) => m.status === filter);
 
   const filters: { key: FilterKey; label: string; count: number }[] = [
     { key: 'all', label: 'All', count: machines.length },
     { key: 'available', label: 'Free', count: machines.filter((m) => m.status === 'available').length },
-    { key: 'occupied', label: 'In Use', count: machines.filter((m) => m.status === 'occupied').length },
+    { key: 'occupied', label: 'In use', count: machines.filter((m) => m.status === 'occupied').length },
     { key: 'maintenance', label: 'Service', count: machines.filter((m) => m.status === 'maintenance').length },
   ];
 
   return (
     <View style={styles.listSection}>
-      <View style={styles.listHeaderRow}>
-        <View>
-          <Text style={styles.listSectionTitle}>All Machines</Text>
-          <Text style={styles.listSectionSubtitle}>
-            Accessible list view for all {machines.length} property machines
-          </Text>
-        </View>
-      </View>
+      <SectionHeader
+        title="All machines"
+        label={`${machines.length} IN THIS PROPERTY`}
+      />
 
-      {/* Filter Tabs */}
-      <View style={styles.filterTabsRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterRow}
+      >
         {filters.map((f) => {
           const isActive = filter === f.key;
           return (
@@ -433,88 +369,57 @@ function CompactMachineList({
               accessibilityLabel={`Filter by ${f.label}, ${f.count} machines`}
             >
               <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                {f.label} ({f.count})
+                {f.label}
               </Text>
+              <View style={[styles.filterCount, isActive && styles.filterCountActive]}>
+                <Text style={[styles.filterCountText, isActive && styles.filterCountTextActive]}>
+                  {f.count}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
-      {/* Machine Cards */}
-      <View style={styles.machineCardsContainer}>
-        {filteredMachines.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.emptyCardText}>
-              {machines.length === 0
-                ? 'No washing machines registered in this inventory.'
-                : 'No machines in this status category.'}
-            </Text>
-            {machines.length === 0 && canManage && (
-              <Pressable
-                style={styles.emptyCardManageBtn}
-                onPress={() => router.push('/laundry/manage' as any)}
-                accessibilityRole="button"
-                accessibilityLabel="Manage Machines"
-              >
-                <Text style={styles.emptyCardManageBtnText}>+ Manage Inventory</Text>
-              </Pressable>
-            )}
-          </View>
-        ) : (
-          filteredMachines.map((machine) => {
-            const theme = getStatusTheme(machine);
-            const isOccupied = machine.status === 'occupied';
-
-            return (
-              <Pressable
-                key={machine.id}
-                style={({ pressed }) => [
-                  styles.compactCard,
-                  pressed && styles.compactCardPressed,
-                ]}
-                onPress={() => onSelectMachine(machine.id)}
-                accessibilityRole="button"
-                accessibilityLabel={`${machine.label}, ${theme.accessibleDescription}`}
-                accessibilityHint="Double tap to open machine details"
-              >
-                {/* Left ID badge */}
-                <View style={[styles.compactIdBadge, { backgroundColor: theme.dotColor + '16', borderColor: theme.dotColor + '40' }]}>
-                  <Text style={[styles.compactIdText, { color: theme.textColor }]}>
-                    {machine.code || machine.slotId || machine.label.slice(0, 4)}
-                  </Text>
-                </View>
-
-                {/* Details */}
-                <View style={styles.compactInfo}>
-                  <View style={styles.compactTitleRow}>
-                    <Text style={styles.compactName}>{machine.label}</Text>
-                    <View style={[styles.compactStatusPill, { backgroundColor: theme.dotColor + '18' }]}>
-                      <View style={[styles.compactStatusDot, { backgroundColor: theme.dotColor }]} />
-                      <Text style={[styles.compactStatusPillText, { color: theme.textColor }]}>
-                        {theme.fullLabel}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.compactLocationText}>
-                    {machine.location}
-                    {isOccupied && machine.occupiedBy && ` · Used by ${machine.occupiedBy}`}
-                    {isOccupied && machine.endsAt && ` · Ends ${machine.endsAt}`}
-                  </Text>
-                </View>
-
-                {/* Chevron */}
-                <Text style={styles.compactChevron}>›</Text>
-              </Pressable>
-            );
-          })
-        )}
-      </View>
+      {filtered.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <Text style={styles.emptyEmoji}>{machines.length === 0 ? '🫧' : '🔎'}</Text>
+          <Text style={styles.emptyTitle}>
+            {machines.length === 0 ? 'No machines registered' : 'Nothing in this status'}
+          </Text>
+          <Text style={styles.emptyText}>
+            {machines.length === 0
+              ? canManage
+                ? 'Add the first washing machine to this property.'
+                : 'Ask your property owner or admin to add machines.'
+              : 'Try another filter to see the rest of the room.'}
+          </Text>
+          {machines.length === 0 && canManage && (
+            <PressableScale
+              style={[worldStyles.primaryBtn, { marginTop: 12, paddingVertical: 11, paddingHorizontal: 18 }]}
+              onPress={() => router.push('/laundry/manage' as any)}
+            >
+              <Text style={[worldStyles.primaryBtnText, { fontSize: 13 }]}>+ Manage Inventory</Text>
+            </PressableScale>
+          )}
+        </View>
+      ) : (
+        <View style={styles.podGrid}>
+          {filtered.map((machine) => (
+            <MachinePodCard
+              key={machine.id}
+              machine={machine}
+              style={styles.podGridItem}
+              onPress={() => onSelectMachine(machine.id)}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
-// ─── Main Screen ──────────────────────────────────────────────────────────────
+// ─── Main screen ──────────────────────────────────────────────────────────────
 
 export default function LaundryScreen() {
   const workspace = useWorkspace();
@@ -537,87 +442,60 @@ export default function LaundryScreen() {
   if (!property) {
     if (workspace.status === 'error') {
       return (
-        <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
-          <View style={styles.stateWrap}>
-            <View style={styles.stateCard}>
-              <Text style={styles.stateTitle}>Could not load your property</Text>
-              <Text style={styles.stateBody}>
-                {workspace.error || 'Please check your connection and try again.'}
-              </Text>
-              <Pressable
-                style={styles.stateBtn}
-                onPress={() => refreshWorkspace().catch(() => {})}
-              >
-                <Text style={styles.stateBtnText}>Try Again</Text>
-              </Pressable>
-            </View>
-          </View>
+        <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
+          <StatusBar style="dark" />
+          <StateCard
+            emoji="🏠"
+            title="Could not load your property"
+            body={workspace.error || 'Please check your connection and try again.'}
+            actionLabel="Try Again"
+            onAction={() => refreshWorkspace().catch(() => {})}
+          />
         </SafeAreaView>
       );
     }
-
     if (workspace.status === 'no_property') {
       return (
-        <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
-          <View style={styles.stateWrap}>
-            <View style={styles.stateCard}>
-              <Text style={styles.stateEmoji}>🏠</Text>
-              <Text style={styles.stateTitle}>No property joined yet</Text>
-              <Text style={styles.stateBody}>
-                Join your PG with an invitation code, or create a property as owner, to see its
-                laundry room.
-              </Text>
-              <Pressable
-                style={styles.stateBtn}
-                onPress={() => router.push('/(auth)/join-pg' as any)}
-              >
-                <Text style={styles.stateBtnText}>Set Up Your PG →</Text>
-              </Pressable>
-            </View>
-          </View>
+        <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
+          <StatusBar style="dark" />
+          <StateCard
+            emoji="🏠"
+            title="No property joined yet"
+            body="Join your PG with an invitation code, or create a property as owner, to see its laundry room."
+            actionLabel="Set Up Your PG →"
+            onAction={() => router.push('/(auth)/join-pg' as any)}
+          />
         </SafeAreaView>
       );
     }
-
     return (
-      <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
-        <View style={styles.stateWrap}>
-          <Text style={styles.stateBody}>Loading laundry room…</Text>
-        </View>
+      <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
+        <StatusBar style="dark" />
+        <Text style={styles.loadingText}>Loading laundry room…</Text>
       </SafeAreaView>
     );
   }
 
   if (inventoryStatus === 'error' && machines.length === 0) {
     return (
-      <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
-        <View style={styles.stateWrap}>
-          <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>Could not load machines</Text>
-            <Text style={styles.stateBody}>
-              {inventoryError || 'Please check your connection and try again.'}
-            </Text>
-            <Pressable
-              style={styles.stateBtn}
-              onPress={() => initPropertyInventory(property.propertyId).catch(() => {})}
-            >
-              <Text style={styles.stateBtnText}>Try Again</Text>
-            </Pressable>
-          </View>
-        </View>
+      <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
+        <StatusBar style="dark" />
+        <StateCard
+          emoji="🧺"
+          title="Could not load machines"
+          body={inventoryError || 'Please check your connection and try again.'}
+          actionLabel="Try Again"
+          onAction={() => initPropertyInventory(property.propertyId).catch(() => {})}
+        />
       </SafeAreaView>
     );
   }
 
-  if (
-    (inventoryStatus === 'idle' || inventoryStatus === 'loading') &&
-    machines.length === 0
-  ) {
+  if ((inventoryStatus === 'idle' || inventoryStatus === 'loading') && machines.length === 0) {
     return (
-      <SafeAreaView style={styles.stateSafeArea} edges={['top']}>
-        <View style={styles.stateWrap}>
-          <Text style={styles.stateBody}>Loading laundry room…</Text>
-        </View>
+      <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
+        <StatusBar style="dark" />
+        <Text style={styles.loadingText}>Loading laundry room…</Text>
       </SafeAreaView>
     );
   }
@@ -625,13 +503,11 @@ export default function LaundryScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <StatusBar style="light" />
-
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Dynamic Header and Capacity Summary */}
         <LaundryHeader
           machines={machines}
           propertyName={property.propertyName}
@@ -639,8 +515,7 @@ export default function LaundryScreen() {
           canManage={canManage}
         />
 
-        {/* Main Body */}
-        <View style={styles.mainContent}>
+        <View style={styles.body}>
           {inventoryStatus === 'error' && (
             <View style={styles.cacheBanner}>
               <Text style={styles.cacheBannerText}>
@@ -649,19 +524,19 @@ export default function LaundryScreen() {
             </View>
           )}
 
-          {/* Main Visual Feature: Illustrated Laundry Room */}
           <IllustratedRoom
             machines={machines}
             onSelectMachine={handleSelectMachine}
             canManage={canManage}
           />
 
-          {/* Accessible Alternative: Compact Machine List */}
-          <CompactMachineList
+          <MachineGrid
             machines={machines}
             onSelectMachine={handleSelectMachine}
             canManage={canManage}
           />
+
+          <View style={{ height: Platform.OS === 'ios' ? 96 : 80 }} />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -671,282 +546,67 @@ export default function LaundryScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: NestColors.forestGreen,
-  },
-  stateSafeArea: {
-    flex: 1,
-    backgroundColor: NestColors.warmOffWhite,
-  },
-  stateWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  stateCard: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: NestColors.border,
-  },
-  stateEmoji: { fontSize: 44, marginBottom: 12 },
-  stateTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: NestColors.darkText,
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  stateBody: {
-    fontSize: 14,
-    color: NestColors.secondaryText,
-    textAlign: 'center',
-    lineHeight: 21,
-  },
-  stateBtn: {
-    marginTop: 18,
-    backgroundColor: NestColors.forestGreen,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    alignSelf: 'stretch',
-    alignItems: 'center',
-  },
-  stateBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
-  cacheBanner: {
-    backgroundColor: '#FEF3C7',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-  },
-  cacheBannerText: { fontSize: 12, color: '#92400E', lineHeight: 17 },
-  scrollView: {
-    flex: 1,
-    backgroundColor: NestColors.warmOffWhite,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    backgroundColor: NestColors.warmOffWhite,
-  },
+  safeArea: { flex: 1, backgroundColor: W.forest },
+  loadingText: { fontSize: 14, color: W.muted, fontWeight: '600' },
+  scrollView: { flex: 1, backgroundColor: W.bg },
+  scrollContent: { flexGrow: 1, backgroundColor: W.bg },
 
-  // ─── Dev Scenario Toolbar ─────────────────────────────────────────────────
-  devBar: {
-    backgroundColor: '#1E4634',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.12)',
-    paddingVertical: 8,
-    width: '100%',
-    maxWidth: '100%',
-    overflow: 'hidden',
-  },
-  devBarHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 6,
-  },
-  devBarTitleBlock: {
-    flex: 1,
-    marginRight: 8,
-  },
-  devBarTitle: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#FDE047',
-    letterSpacing: 0.8,
-  },
-  devBarSub: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.8)',
-    fontWeight: '500',
-  },
-  devChipsScroll: {
-    paddingHorizontal: 16,
-    paddingRight: 24,
-    gap: 6,
-    alignItems: 'center',
-  },
-  devChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    justifyContent: 'center',
-  },
-  devChipActive: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#FFFFFF',
-  },
-  devChipText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  devChipTextActive: {
-    color: NestColors.forestGreen,
-    fontWeight: '800',
-  },
-  devManageBtn: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    flexShrink: 0,
-  },
-  devManageBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: NestColors.forestGreen,
-  },
-
-  // ─── Header ───────────────────────────────────────────────────────────────
-  headerContainer: {
-    backgroundColor: NestColors.forestGreen,
-    paddingHorizontal: 18,
-    paddingBottom: 28,
-  },
-  navBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-  },
-  navBackBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  // Header
+  leadingIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  navBackChevron: {
-    fontSize: 28,
-    color: '#FFFFFF',
-    fontWeight: '300',
-    marginTop: -3,
-  },
-  navTitles: {
-    alignItems: 'center',
-  },
-  navManageBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+  headerActionBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  navManageBtnText: {
-    fontSize: 18,
-  },
-  navHeaderTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.3,
-  },
-  navHeaderSubtitle: {
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.75)',
-    marginTop: 2,
-    fontWeight: '500',
-  },
-
-  // Summary Card
   summaryCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.11)',
+    borderRadius: 22,
     padding: 16,
-    marginTop: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.18)',
+    borderColor: 'rgba(255,255,255,0.17)',
+    overflow: 'hidden',
   },
   summaryTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 8,
     marginBottom: 12,
   },
-  summaryTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  summarySubtitle: {
-    fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.7)',
-    marginTop: 2,
-  },
-  openPill: {
+  summaryTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 },
+  summarySubtitle: { fontSize: 11.5, color: 'rgba(255,255,255,0.68)', marginTop: 2 },
+  summarySub: { fontSize: 11.5, color: 'rgba(255,255,255,0.68)', marginTop: 2 },
+  syncPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(0,0,0,0.18)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 12,
     gap: 5,
   },
-  openPillDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: NestColors.available,
-  },
-  openPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  headerStatusCol: {
-    alignItems: 'flex-end',
-    gap: 6,
-  },
-  syncPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    gap: 5,
-  },
-  syncPillDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-  },
-  syncPillText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.9)',
-  },
+  syncDot: { width: 6, height: 6, borderRadius: 3 },
+  syncText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
   progressBar: {
-    height: 6,
-    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-    borderRadius: 3,
+    height: 8,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    borderRadius: 4,
     flexDirection: 'row',
     overflow: 'hidden',
     marginBottom: 12,
   },
-  progressSegment: {
-    height: '100%',
-  },
-  statPillsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
+  progressSegment: { height: '100%' },
+  statPillsRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   statPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -954,67 +614,55 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 14,
     gap: 5,
-    backgroundColor: '#FFFFFF',
   },
-  statDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  statText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
+  statDot: { width: 6, height: 6, borderRadius: 3 },
+  statText: { fontSize: 11.5, fontWeight: '800' },
 
-  // ─── Main Body Container ──────────────────────────────────────────────────
-  mainContent: {
-    backgroundColor: NestColors.warmOffWhite,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    marginTop: -16,
-    paddingTop: 18,
+  // Body
+  body: {
+    backgroundColor: W.bg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginTop: -18,
+    paddingTop: 20,
     paddingHorizontal: 16,
-    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    paddingBottom: 8,
     flex: 1,
   },
-
-  // ─── Illustrated Room Section ─────────────────────────────────────────────
-  roomSection: {
-    marginBottom: 24,
+  cacheBanner: {
+    backgroundColor: W.goldSoft,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#F0DEAE',
   },
+  cacheBannerText: { fontSize: 11.5, color: '#6B4C0E', lineHeight: 17 },
+
+  // Illustrated room
+  roomSection: { marginBottom: 20 },
   hintBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: W.surface,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingVertical: 9,
     borderRadius: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
     gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 3,
-    elevation: 1,
   },
-  hintIcon: {
-    fontSize: 14,
-  },
-  hintText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: NestColors.darkText,
-  },
-
+  hintEmoji: { fontSize: 14 },
+  hintText: { flex: 1, fontSize: 12, fontWeight: '600', color: W.muted },
   canvasFrame: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 24,
     padding: 10,
     borderWidth: 1,
-    borderColor: NestColors.border,
-    shadowColor: '#000',
+    borderColor: W.border,
+    shadowColor: '#0E3528',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -1022,61 +670,46 @@ const styles = StyleSheet.create({
   },
   canvas: {
     width: '100%',
-    aspectRatio: 1200 / 896, // Matches the 1200x896 illustration exactly
-    borderRadius: 16,
+    aspectRatio: 1200 / 896,
+    borderRadius: 18,
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: '#F3EFEA',
   },
-
-  // Empty canvas overlay
   canvasEmptyOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(250, 246, 240, 0.88)',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(247,243,236,0.9)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  canvasEmptyIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  canvasEmptyTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: NestColors.darkText,
-    marginBottom: 4,
-  },
+  canvasEmptyIcon: { fontSize: 30, marginBottom: 6 },
+  canvasEmptyTitle: { fontSize: 16, fontWeight: '800', color: W.ink, marginBottom: 4 },
   canvasEmptySub: {
     fontSize: 12,
-    color: NestColors.secondaryText,
+    color: W.muted,
     textAlign: 'center',
-    lineHeight: 17,
+    lineHeight: 18,
     marginBottom: 12,
   },
   canvasEmptyManageBtn: {
-    backgroundColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
   },
-  canvasEmptyManageBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-
-  // Hotspots
+  canvasEmptyManageBtnText: { fontSize: 13, fontWeight: '700', color: '#FFFFFF' },
   hotspotTouchArea: {
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
   },
-  badgeWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  badgeWrapper: { alignItems: 'center', justifyContent: 'center' },
   hotspotBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1085,37 +718,31 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1.2,
     gap: 3.5,
+    backgroundColor: '#FFFFFF',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1.5 },
     shadowOpacity: 0.18,
     shadowRadius: 3,
     elevation: 4,
-    flexWrap: 'nowrap',
     alignSelf: 'center',
   },
-  badgeDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    flexShrink: 0,
-  },
+  badgeDot: { width: 5, height: 5, borderRadius: 2.5, flexShrink: 0 },
   badgeLabelText: {
     fontSize: 9.5,
-    fontWeight: '700',
+    fontWeight: '800',
     letterSpacing: -0.2,
-    includeFontPadding: false,
     flexShrink: 0,
   },
   badgePointer: {
     width: 0,
     height: 0,
-    backgroundColor: 'transparent',
     borderStyle: 'solid',
     borderLeftWidth: 4,
     borderRightWidth: 4,
     borderTopWidth: 5,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
+    borderTopColor: '#FFFFFF',
     marginTop: -1,
   },
   drumTargetRing: {
@@ -1125,195 +752,81 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderStyle: 'dashed',
     marginTop: 2,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    backgroundColor: 'rgba(255,255,255,0.4)',
   },
-
   canvasFooter: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingTop: 10,
     paddingBottom: 2,
     borderTopWidth: 1,
-    borderTopColor: '#F0ECE6',
+    borderTopColor: W.border,
     marginTop: 8,
   },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  legendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  legendText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: NestColors.secondaryText,
-  },
-
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { fontSize: 11, fontWeight: '600', color: W.muted },
   annexNotice: {
-    backgroundColor: '#F0F5F1',
-    borderRadius: 10,
+    backgroundColor: W.sageSoft,
+    borderRadius: 12,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 7,
     marginTop: 8,
     alignItems: 'center',
   },
   annexNoticeText: {
     fontSize: 11,
-    color: NestColors.forestGreen,
+    color: W.forest,
     fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 16,
   },
 
-  // ─── Compact Machine List ─────────────────────────────────────────────────
-  listSection: {
-    marginTop: 6,
-    marginBottom: 8,
-  },
-  listHeaderRow: {
-    marginBottom: 12,
-  },
-  listSectionTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: NestColors.darkText,
-    letterSpacing: -0.2,
-  },
-  listSectionSubtitle: {
-    fontSize: 12,
-    color: NestColors.secondaryText,
-    marginTop: 2,
-  },
-
-  filterTabsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-    flexWrap: 'wrap',
-  },
+  // Machine grid
+  listSection: { marginTop: 2, marginBottom: 8 },
+  filterRow: { gap: 8, paddingBottom: 14, paddingRight: 8 },
   filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: '#FFFFFF',
+    paddingVertical: 7,
+    borderRadius: 18,
+    backgroundColor: W.surface,
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
   },
   filterChipActive: {
-    backgroundColor: NestColors.forestGreen,
-    borderColor: NestColors.forestGreen,
+    backgroundColor: W.forest,
+    borderColor: W.forest,
   },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: NestColors.secondaryText,
-  },
-  filterChipTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-
-  machineCardsContainer: {
-    gap: 10,
-  },
-  compactCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: NestColors.border,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
-    gap: 12,
-  },
-  compactCardPressed: {
-    backgroundColor: '#F9F7F4',
-    transform: [{ scale: 0.99 }],
-  },
-  compactIdBadge: {
-    minWidth: 44,
-    height: 42,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    borderWidth: 1,
+  filterChipText: { fontSize: 12, fontWeight: '700', color: W.muted },
+  filterChipTextActive: { color: '#FFFFFF' },
+  filterCount: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: W.bgDeep,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 4,
   },
-  compactIdText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  compactInfo: {
-    flex: 1,
-  },
-  compactTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  compactName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: NestColors.darkText,
-  },
-  compactStatusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    gap: 4,
-  },
-  compactStatusDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-  },
-  compactStatusPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  compactLocationText: {
-    fontSize: 12,
-    color: NestColors.secondaryText,
-  },
-  compactChevron: {
-    fontSize: 20,
-    color: '#CBD5E1',
-    fontWeight: '300',
-    paddingRight: 4,
-  },
+  filterCountActive: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  filterCountText: { fontSize: 10, fontWeight: '800', color: W.muted },
+  filterCountTextActive: { color: '#FFFFFF' },
+
+  podGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  podGridItem: { width: '48.3%' },
 
   emptyCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: W.surface,
+    borderRadius: 20,
     padding: 24,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: NestColors.border,
+    borderColor: W.border,
   },
-  emptyCardText: {
-    fontSize: 13,
-    color: NestColors.secondaryText,
-    marginBottom: 10,
-  },
-  emptyCardManageBtn: {
-    backgroundColor: NestColors.forestGreen,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  emptyCardManageBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
+  emptyEmoji: { fontSize: 28, marginBottom: 6 },
+  emptyTitle: { fontSize: 15, fontWeight: '800', color: W.ink, marginBottom: 4 },
+  emptyText: { fontSize: 12, color: W.muted, textAlign: 'center', lineHeight: 18 },
 });

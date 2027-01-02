@@ -21,6 +21,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
+import { NestWorld as W } from '@/constants/theme';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import {
   createInviteCode,
@@ -30,14 +31,14 @@ import {
 import { initializeWorkspace } from '@/store/workspaceStore';
 
 const C = {
-  green:     '#174D3A',
-  greenLight:'#EBF2ED',
-  cream:     '#FAF6F0',
-  white:     '#FFFFFF',
-  text:      '#111E18',
-  muted:     '#6B7F74',
-  border:    '#D8E0D9',
-  error:     '#C0544A',
+  green: W.forest,
+  greenLight: W.mintSoft,
+  cream: W.bg,
+  white: W.surface,
+  text: W.ink,
+  muted: W.muted,
+  border: W.border,
+  error: '#B5482F',
 } as const;
 
 export default function JoinPGScreen() {
@@ -134,7 +135,7 @@ export default function JoinPGScreen() {
 
           <Text style={s.title}>Join your PG</Text>
           <Text style={s.subtitle}>
-            Ask your PG admin for an invitation code, or scan the QR code on the notice board.
+            Ask your PG admin for an invitation code to join your property&apos;s laundry room.
           </Text>
 
           {!isSupabaseConfigured && (
@@ -162,30 +163,6 @@ export default function JoinPGScreen() {
             disabled={loading || creating}
             style={s.continueBtn}
           />
-
-          {/* QR Divider */}
-          <View style={s.dividerRow}>
-            <View style={s.dividerLine} />
-            <Text style={s.dividerText}>or</Text>
-            <View style={s.dividerLine} />
-          </View>
-
-          {/* QR Scan placeholder */}
-          <Pressable
-            style={s.qrBox}
-            onPress={() => Alert.alert(
-              'Scan QR',
-              'QR scanning requires a development build with camera access. Enter the code manually for now.',
-            )}
-          >
-            <SymbolView
-              name={{ ios: 'qrcode.viewfinder', android: 'qr_code_scanner', web: 'qr_code_scanner' } as any}
-              size={36}
-              tintColor={C.green}
-            />
-            <Text style={s.qrTitle}>Scan QR Code</Text>
-            <Text style={s.qrSub}>Camera access required (development build)</Text>
-          </Pressable>
 
           {/* Create new property (owner) */}
           {!showCreate ? (
@@ -281,28 +258,7 @@ const s = StyleSheet.create({
     color: C.error,
     lineHeight: 18,
   },
-  continueBtn: { marginBottom: 24 },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 20,
-  },
-  dividerLine: { flex: 1, height: 1, backgroundColor: C.border },
-  dividerText: { fontSize: 13, color: C.muted, fontWeight: '500' },
-  qrBox: {
-    backgroundColor: C.white,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    borderStyle: 'dashed',
-    padding: 24,
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 20,
-  },
-  qrTitle: { fontSize: 15, fontWeight: '700', color: C.text },
-  qrSub: { fontSize: 12, color: C.muted, textAlign: 'center' },
+  continueBtn: { marginBottom: 20 },
   ownerLink: {
     alignItems: 'center',
     paddingVertical: 12,
