@@ -153,7 +153,7 @@ export default function RootLayout() {
     const firstSegment = segments[0];
     const inAuthGroup = firstSegment === '(auth)';
     const inOnboarding = firstSegment === 'onboarding';
-    const inTabsGroup = firstSegment === '(tabs)';
+    const inAppGroup = firstSegment === '(tabs)' || firstSegment === 'owner';
 
     if (!onboardingDone) {
       if (!inOnboarding) {
@@ -163,7 +163,7 @@ export default function RootLayout() {
       if (!inAuthGroup) {
         router.replace('/(auth)/login' as any);
       }
-    } else if (!inTabsGroup) {
+    } else if (!inAppGroup) {
       // Allow post-signup onboarding steps (join-pg, profile-setup) to complete
       // while authenticated; redirect away from login/signup/onboarding/index.
       const authStep = inAuthGroup ? segments[1] : undefined;
@@ -184,6 +184,7 @@ export default function RootLayout() {
       <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
       <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
       <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+      <Stack.Screen name="owner" options={{ animation: 'fade' }} />
     </Stack>
   );
 }

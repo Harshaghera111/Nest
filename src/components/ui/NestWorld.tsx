@@ -22,6 +22,7 @@ import { SymbolView } from 'expo-symbols';
 
 import { NestWorld as W } from '@/constants/theme';
 import type { Machine } from '@/data/mockData';
+import type { WashBadge } from '@/lib/gamification';
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 
@@ -58,6 +59,17 @@ export const Icons = {
   check: { ios: 'checkmark', android: 'check', web: 'check' },
   chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
+  grid: { ios: 'square.grid.2x2.fill', android: 'grid_view', web: 'grid_view' },
+  people: { ios: 'person.2.fill', android: 'group', web: 'group' },
+  bolt: { ios: 'bolt.fill', android: 'bolt', web: 'bolt' },
+  plus: { ios: 'plus', android: 'add', web: 'add' },
+  ticket: { ios: 'ticket.fill', android: 'confirmation_number', web: 'confirmation_number' },
+  logout: { ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' },
+  shield: { ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' },
+  chart: { ios: 'chart.bar.fill', android: 'bar_chart', web: 'bar_chart' },
+  search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  close: { ios: 'xmark', android: 'close', web: 'close' },
 } satisfies Record<string, SymbolName>;
 
 // ─── Decorative bubbles ───────────────────────────────────────────────────────
@@ -89,6 +101,110 @@ const bub = StyleSheet.create({
   b4: { position: 'absolute', width: 70, height: 70, borderRadius: 35, bottom: -34, left: -18 },
   b5: { position: 'absolute', width: 14, height: 14, borderRadius: 7, bottom: 24, left: 56 },
 });
+
+// ─── Animated floating bubbles ────────────────────────────────────────────────
+
+type BubbleSeed = {
+  left: number;
+  bottom: number;
+  size: number;
+  delay: number;
+  duration: number;
+  rise: number;
+  drift: number;
+};
+
+function FloatingBubble({
+  seed,
+  tone,
+}: {
+  seed: BubbleSeed;
+  tone: 'light' | 'dark';
+}) {
+  const [progress] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(seed.delay),
+        Animated.timing(progress, {
+          toValue: 1,
+          duration: seed.duration,
+          easing: Easing.linear,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(progress, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [progress, seed]);
+
+  const opacity = progress.interpolate({
+    inputRange: [0, 0.15, 0.78, 1],
+    outputRange: [0, tone === 'dark' ? 0.55 : 0.42, tone === 'dark' ? 0.4 : 0.28, 0],
+  });
+  const translateY = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -seed.rise],
+  });
+  const translateX = progress.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, seed.drift, 0],
+  });
+
+  return (
+    <Animated.View
+      style={{
+        position: 'absolute',
+        left: `${seed.left}%`,
+        bottom: seed.bottom,
+        width: seed.size,
+        height: seed.size,
+        borderRadius: seed.size / 2,
+        borderWidth: 1.2,
+        borderColor: tone === 'dark' ? 'rgba(255,255,255,0.65)' : 'rgba(23,77,58,0.25)',
+        backgroundColor: tone === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.5)',
+        opacity,
+        transform: [{ translateY }, { translateX }],
+      }}
+    />
+  );
+}
+
+export function FloatingBubbles({
+  count = 6,
+  tone = 'light',
+  style,
+}: {
+  count?: number;
+  tone?: 'light' | 'dark';
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [seeds] = useState<BubbleSeed[]>(() =>
+    Array.from({ length: count }, (_, index) => ({
+      left: 4 + ((index * 37) % 88),
+      bottom: (index * 13) % 44,
+      size: 6 + ((index * 7) % 12),
+      delay: (index * 410) % 2200,
+      duration: 2800 + ((index * 431) % 1800),
+      rise: 120 + ((index * 29) % 60),
+      drift: (index % 2 === 0 ? 1 : -1) * (6 + ((index * 5) % 12)),
+    })),
+  );
+
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, style]}>
+      {seeds.map((seed, index) => (
+        <FloatingBubble key={index} seed={seed} tone={tone} />
+      ))}
+    </View>
+  );
+}
 
 // ─── Header ───────────────────────────────────────────────────────────────────
 
@@ -361,6 +477,59 @@ export function LiveDot({ color = W.mint, size = 8 }: { color?: string; size?: n
       />
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
     </View>
+  );
+}
+
+export function PulseRing({
+  color = W.mint,
+  size = 30,
+  style,
+}: {
+  color?: string;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [pulse] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulse, {
+        toValue: 1,
+        duration: 1700,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          borderWidth: 2,
+          borderColor: color,
+          opacity: pulse.interpolate({
+            inputRange: [0, 0.7, 1],
+            outputRange: [0.75, 0.25, 0],
+          }),
+          transform: [
+            {
+              scale: pulse.interpolate({
+                inputRange: [0, 1],
+                outputRange: [0.55, 1.35],
+              }),
+            },
+          ],
+        },
+        style,
+      ]}
+    />
   );
 }
 
@@ -731,6 +900,586 @@ const card = StyleSheet.create({
     bottom: 0,
     height: 4,
   },
+});
+
+// ─── Cozy illustrated room stage ──────────────────────────────────────────────
+
+export function CozyRoomStage({
+  machines,
+  onPressMachine,
+  maxPods = 4,
+  onMorePress,
+  emptyTitle = 'No machines yet',
+  emptyBody,
+  onEmptyPress,
+  emptyActionLabel,
+  style,
+}: {
+  machines: Machine[];
+  onPressMachine: (machine: Machine) => void;
+  maxPods?: number;
+  onMorePress?: () => void;
+  emptyTitle?: string;
+  emptyBody?: string;
+  onEmptyPress?: () => void;
+  emptyActionLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const visible = machines.slice(0, maxPods);
+  const overflow = Math.max(0, machines.length - visible.length);
+
+  return (
+    <View style={[scene.wrap, style]}>
+      {/* Room backdrop */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <View style={scene.wallStripe} />
+        <View style={scene.window}>
+          <View style={scene.windowRow}>
+            <View style={scene.windowPane} />
+            <View style={scene.windowPane} />
+          </View>
+          <View style={scene.windowRow}>
+            <View style={scene.windowPane} />
+            <View style={scene.windowPane} />
+          </View>
+        </View>
+        <View style={scene.curtainLeft} />
+        <View style={scene.curtainRight} />
+
+        <View style={scene.shelf}>
+          <Text style={scene.shelfItem}>🪴</Text>
+          <Text style={scene.shelfItem}>🧴</Text>
+          <Text style={scene.shelfItem}>🧼</Text>
+          <View style={scene.shelfBoard} />
+        </View>
+
+        <View style={scene.lightsRow}>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={scene.lightBulb} />
+          ))}
+        </View>
+
+        <View style={scene.floor} />
+        <View style={scene.rug} />
+      </View>
+
+      <FloatingBubbles count={5} tone="light" />
+
+      {machines.length === 0 ? (
+        <PressableScale
+          onPress={onEmptyPress}
+          style={scene.empty}
+          accessibilityLabel={emptyTitle}
+        >
+          <Text style={scene.emptyEmoji}>🫧</Text>
+          <Text style={scene.emptyTitle}>{emptyTitle}</Text>
+          {emptyBody ? <Text style={scene.emptyBody}>{emptyBody}</Text> : null}
+          {onEmptyPress && emptyActionLabel ? (
+            <View style={scene.emptyAction}>
+              <Text style={scene.emptyActionText}>{emptyActionLabel}</Text>
+            </View>
+          ) : null}
+        </PressableScale>
+      ) : (
+        <View style={scene.podsRow}>
+          {visible.map((machine) => {
+            const status = machinePodStatus(machine);
+            const code = machine.code || machine.slotId || machine.label;
+            const statusLabel =
+              status === 'available'
+                ? 'Free'
+                : status === 'occupied' && typeof machine.remainingMinutes === 'number'
+                  ? `${machine.remainingMinutes}m`
+                  : status === 'occupied'
+                    ? 'Busy'
+                    : 'Out';
+            return (
+              <PressableScale
+                key={machine.id}
+                onPress={() => onPressMachine(machine)}
+                style={scene.podItem}
+                accessibilityLabel={`${machine.label}, ${statusLabel}`}
+              >
+                <View style={scene.podShadow} />
+                <MachinePod status={status} size={50} />
+                <Text style={scene.podCode} numberOfLines={1}>
+                  {code}
+                </Text>
+                <Text
+                  style={[
+                    scene.podStatus,
+                    {
+                      color:
+                        status === 'available'
+                          ? '#1B6B4A'
+                          : status === 'occupied'
+                            ? '#9C4530'
+                            : W.muted,
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {statusLabel}
+                </Text>
+              </PressableScale>
+            );
+          })}
+
+          {overflow > 0 && (
+            <PressableScale
+              onPress={onMorePress}
+              style={scene.moreTile}
+              accessibilityLabel={`${overflow} more machines`}
+            >
+              <Text style={scene.moreCount}>+{overflow}</Text>
+              <Text style={scene.moreLabel}>more</Text>
+            </PressableScale>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const scene = StyleSheet.create({
+  wrap: {
+    backgroundColor: W.wall,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#EADCC5',
+    overflow: 'hidden',
+    minHeight: 178,
+  },
+  wallStripe: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 120,
+    backgroundColor: 'rgba(255,255,255,0.28)',
+  },
+  window: {
+    position: 'absolute',
+    top: 14,
+    right: 16,
+    width: 58,
+    height: 50,
+    borderRadius: 9,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#BFE6F2',
+    padding: 2,
+    gap: 2,
+    shadowColor: '#0E3528',
+    shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  windowRow: { flex: 1, flexDirection: 'row', gap: 2 },
+  windowPane: { flex: 1, backgroundColor: '#D7F0F8', borderRadius: 3 },
+  curtainLeft: {
+    position: 'absolute',
+    top: 10,
+    right: 66,
+    width: 8,
+    height: 58,
+    borderRadius: 4,
+    backgroundColor: W.peach,
+    opacity: 0.75,
+  },
+  curtainRight: {
+    position: 'absolute',
+    top: 10,
+    right: 8,
+    width: 8,
+    height: 58,
+    borderRadius: 4,
+    backgroundColor: W.peach,
+    opacity: 0.75,
+  },
+  shelf: {
+    position: 'absolute',
+    top: 16,
+    left: 14,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 3,
+    paddingBottom: 4,
+    paddingHorizontal: 5,
+  },
+  shelfItem: { fontSize: 17, lineHeight: 21 },
+  shelfBoard: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: W.wood,
+  },
+  lightsRow: {
+    position: 'absolute',
+    top: 6,
+    left: 92,
+    right: 86,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  lightBulb: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: W.gold,
+    shadowColor: W.gold,
+    shadowOpacity: 0.8,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 2,
+  },
+  floor: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 40,
+    backgroundColor: W.floor,
+    borderTopWidth: 1.5,
+    borderTopColor: '#D7C0A0',
+  },
+  rug: {
+    position: 'absolute',
+    bottom: 8,
+    left: '22%',
+    right: '22%',
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: W.rug,
+    opacity: 0.7,
+    borderWidth: 1.5,
+    borderColor: '#E4AE9A',
+    borderStyle: 'dashed',
+  },
+  podsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingTop: 62,
+    paddingBottom: 30,
+    paddingHorizontal: 10,
+    minHeight: 178,
+  },
+  podItem: { width: 62, alignItems: 'center' },
+  podShadow: {
+    position: 'absolute',
+    bottom: 22,
+    width: 44,
+    height: 10,
+    borderRadius: 22,
+    backgroundColor: 'rgba(14,53,40,0.13)',
+  },
+  podCode: {
+    marginTop: 5,
+    fontSize: 10.5,
+    fontWeight: '900',
+    color: W.ink,
+    letterSpacing: -0.1,
+  },
+  podStatus: { fontSize: 9, fontWeight: '800', marginTop: 1 },
+  moreTile: {
+    width: 56,
+    height: 62,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#BFA98B',
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreCount: { fontSize: 16, fontWeight: '900', color: W.forest },
+  moreLabel: { fontSize: 9, fontWeight: '700', color: W.muted },
+  empty: {
+    minHeight: 178,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 40,
+    paddingBottom: 22,
+    paddingHorizontal: 22,
+    gap: 4,
+  },
+  emptyEmoji: { fontSize: 28 },
+  emptyTitle: { fontSize: 14, fontWeight: '800', color: W.ink, textAlign: 'center' },
+  emptyBody: {
+    fontSize: 11,
+    color: W.muted,
+    textAlign: 'center',
+    lineHeight: 16,
+    maxWidth: 240,
+  },
+  emptyAction: {
+    marginTop: 8,
+    backgroundColor: W.forest,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  emptyActionText: { fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' },
+});
+
+// ─── Quest / stat / badge cards ───────────────────────────────────────────────
+
+const QUEST_TONES = {
+  mint: { soft: W.mintSoft, accent: W.forest, border: '#CDE8DA' },
+  gold: { soft: W.goldSoft, accent: '#8A6312', border: '#F0DEAE' },
+  sky: { soft: W.skySoft, accent: '#2A7090', border: '#CBE3EC' },
+  lavender: { soft: W.lavenderSoft, accent: '#5F4FB0', border: '#DDD5F5' },
+  coral: { soft: W.coralSoft, accent: '#9C4530', border: '#F1D2C8' },
+} as const;
+
+export type QuestTone = keyof typeof QUEST_TONES;
+
+export function QuestCard({
+  emoji,
+  title,
+  body,
+  meta,
+  progress,
+  done,
+  tone = 'mint',
+  onPress,
+  style,
+}: {
+  emoji: string;
+  title: string;
+  body?: string;
+  meta?: string;
+  progress?: number;
+  done?: boolean;
+  tone?: QuestTone;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const theme = QUEST_TONES[tone];
+  return (
+    <PressableScale
+      onPress={onPress}
+      style={[
+        quest.card,
+        { backgroundColor: theme.soft, borderColor: theme.border },
+        style,
+      ]}
+      accessibilityLabel={`${title}${body ? `, ${body}` : ''}`}
+    >
+      <View style={quest.topRow}>
+        <View style={[quest.emojiWrap, { backgroundColor: 'rgba(255,255,255,0.72)' }]}>
+          <Text style={quest.emoji}>{emoji}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[quest.title, { color: theme.accent }]} numberOfLines={1}>
+            {title}
+          </Text>
+          {body ? (
+            <Text style={quest.body} numberOfLines={2}>
+              {body}
+            </Text>
+          ) : null}
+        </View>
+        {done ? (
+          <View style={[quest.doneBadge, { backgroundColor: theme.accent }]}>
+            <NestIcon name={Icons.check} size={11} color="#FFFFFF" />
+          </View>
+        ) : meta ? (
+          <Text style={[quest.meta, { color: theme.accent }]}>{meta}</Text>
+        ) : null}
+      </View>
+      {typeof progress === 'number' ? (
+        <ProgressBar
+          progress={progress}
+          color={theme.accent}
+          trackColor="rgba(255,255,255,0.78)"
+          height={6}
+          style={{ marginTop: 10 }}
+        />
+      ) : null}
+    </PressableScale>
+  );
+}
+
+const quest = StyleSheet.create({
+  card: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 10,
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  emojiWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 18 },
+  title: { fontSize: 13, fontWeight: '800', letterSpacing: -0.1 },
+  body: { fontSize: 11, color: W.muted, lineHeight: 15, marginTop: 2, fontWeight: '500' },
+  meta: { fontSize: 11, fontWeight: '800' },
+  doneBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
+export function StatTile({
+  emoji,
+  label,
+  value,
+  sub,
+  tone = 'mint',
+  onPress,
+  style,
+}: {
+  emoji?: string;
+  label: string;
+  value: string | number;
+  sub?: string;
+  tone?: QuestTone;
+  onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const theme = QUEST_TONES[tone];
+  return (
+    <PressableScale
+      onPress={onPress}
+      style={[stat.card, style]}
+      accessibilityLabel={`${label}: ${value}${sub ? `, ${sub}` : ''}`}
+    >
+      <View style={stat.topRow}>
+        {emoji ? (
+          <View style={[stat.emojiWrap, { backgroundColor: theme.soft }]}>
+            <Text style={stat.emoji}>{emoji}</Text>
+          </View>
+        ) : null}
+        <Text style={[stat.value, { color: theme.accent }]} numberOfLines={1}>
+          {value}
+        </Text>
+      </View>
+      <Text style={stat.label} numberOfLines={2}>
+        {label}
+      </Text>
+      {sub ? (
+        <Text style={stat.sub} numberOfLines={1}>
+          {sub}
+        </Text>
+      ) : null}
+    </PressableScale>
+  );
+}
+
+const stat = StyleSheet.create({
+  card: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: W.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: W.border,
+    padding: 12,
+    shadowColor: '#0E3528',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  emojiWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 13 },
+  value: { fontSize: 23, fontWeight: '900', letterSpacing: -0.7 },
+  label: { fontSize: 10.5, color: W.muted, fontWeight: '700', lineHeight: 14 },
+  sub: { fontSize: 9.5, color: W.faint, fontWeight: '600', marginTop: 3 },
+});
+
+export function BadgeShelf({
+  badges,
+  compact,
+}: {
+  badges: WashBadge[];
+  compact?: boolean;
+}) {
+  return (
+    <View style={badgeShelf.wrap}>
+      {badges.map((badge) => (
+        <View
+          key={badge.id}
+          style={[badgeShelf.item, compact ? badgeShelf.itemCompact : badgeShelf.itemWide]}
+        >
+          <View
+            style={[
+              badgeShelf.medal,
+              compact && badgeShelf.medalCompact,
+              badge.unlocked
+                ? { backgroundColor: W.goldSoft, borderColor: W.gold }
+                : { backgroundColor: W.bgDeep, borderColor: W.border },
+            ]}
+          >
+            <Text
+              style={[
+                badgeShelf.emoji,
+                compact && { fontSize: 19 },
+                !badge.unlocked && { opacity: 0.45 },
+              ]}
+            >
+              {badge.unlocked ? badge.emoji : '🔒'}
+            </Text>
+          </View>
+          <Text style={badgeShelf.title} numberOfLines={1}>
+            {badge.title}
+          </Text>
+          {!compact ? (
+            <Text style={badgeShelf.sub} numberOfLines={1}>
+              {badge.unlocked ? 'Unlocked' : `${badge.threshold} washes`}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const badgeShelf = StyleSheet.create({
+  wrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 12,
+  },
+  item: { alignItems: 'center', gap: 4 },
+  itemCompact: { width: '18%' },
+  itemWide: { width: '30%' },
+  medal: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medalCompact: { width: 44, height: 44, borderRadius: 22 },
+  emoji: { fontSize: 25 },
+  title: { fontSize: 10, fontWeight: '800', color: W.ink, textAlign: 'center' },
+  sub: { fontSize: 9, color: W.faint, fontWeight: '600', textAlign: 'center' },
 });
 
 // ─── Level card ───────────────────────────────────────────────────────────────

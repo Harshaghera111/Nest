@@ -114,4 +114,15 @@ export const NestWorld = {
   faint: '#93A69B',
   border: '#E8E2D9',
   borderGreen: '#D7E4DB',
+  // Cozy room scene surfaces
+  wall: '#FBF1DF',
+  wallShade: '#F1E1C8',
+  floor: '#E9D6BC',
+  wood: '#C99A6B',
+  woodDark: '#9C6B43',
+  rug: '#F3C9B8',
+  lavender: '#9C8CD9',
+  lavenderSoft: '#EFEBFA',
+  peach: '#F6B896',
+  peachSoft: '#FDEDE3',
 } as const;

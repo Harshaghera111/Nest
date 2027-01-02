@@ -41,24 +41,29 @@ import { NestWorld as W } from '@/constants/theme';
 import {
   countOwnWashes,
   countPropertyWashesThisMonth,
+  getNextWashBadge,
+  getWashBadges,
   getWashLevel,
+  getWashStreak,
 } from '@/lib/gamification';
 import {
+  BadgeShelf,
+  CozyRoomStage,
   DecorativeBubbles,
   Icons,
   LevelCard,
   LiveDot,
   MachinePod,
-  MachinePodCard,
   NestIcon,
   PressableScale,
   ProgressBar,
+  QuestCard,
   SectionHeader,
+  StatTile,
   StateCard,
   StatusPill,
   machinePodStatus,
   worldShared,
-  worldStyles,
   type SymbolName,
 } from '@/components/ui/NestWorld';
 
@@ -516,8 +521,6 @@ function LaundryRoomPreview({
   canManage: boolean;
 }) {
   const total = machines.length;
-  const visible = machines.slice(0, 4);
-  const hiddenCount = Math.max(0, total - visible.length);
 
   return (
     <View style={s.roomCard}>
@@ -541,50 +544,35 @@ function LaundryRoomPreview({
         </Pressable>
       </View>
 
-      {total === 0 ? (
-        <View style={s.emptyRoom}>
-          <Text style={s.emptyRoomEmoji}>🫧</Text>
-          <Text style={s.emptyRoomTitle}>No machines configured</Text>
-          <Text style={s.emptyRoomSub}>
-            {canManage
-              ? 'Add washing machines for this property so residents can see live availability.'
-              : 'Ask your property owner or admin to add washing machines.'}
+      <CozyRoomStage
+        machines={machines}
+        maxPods={4}
+        onPressMachine={(m) =>
+          router.push({ pathname: '/laundry/machine', params: { id: m.id } } as any)
+        }
+        onMorePress={() => router.push({ pathname: '/laundry' } as any)}
+        emptyTitle={canManage ? 'No machines configured' : 'No machines yet'}
+        emptyBody={
+          canManage
+            ? 'Add washing machines for this property so residents can see live availability.'
+            : 'Ask your property owner or admin to add washing machines.'
+        }
+        emptyActionLabel={canManage ? 'Manage inventory →' : undefined}
+        onEmptyPress={
+          canManage ? () => router.push({ pathname: '/laundry/manage' } as any) : undefined
+        }
+      />
+
+      {total > 0 && (
+        <PressableScale
+          style={s.moreMachinesBtn}
+          onPress={() => router.push({ pathname: '/laundry' } as any)}
+        >
+          <Text style={s.moreMachinesText}>
+            Enter the room · {total} {total === 1 ? 'machine' : 'machines'} live
           </Text>
-          {canManage && (
-            <PressableScale
-              style={[worldStyles.primaryBtn, { marginTop: 12, paddingVertical: 12 }]}
-              onPress={() => router.push({ pathname: '/laundry/manage' } as any)}
-            >
-              <Text style={worldStyles.primaryBtnText}>+ Manage Inventory</Text>
-            </PressableScale>
-          )}
-        </View>
-      ) : (
-        <>
-          <View style={s.podGrid}>
-            {visible.map((m) => (
-              <MachinePodCard
-                key={m.id}
-                machine={m}
-                style={s.podGridItem}
-                onPress={() =>
-                  router.push({ pathname: '/laundry/machine', params: { id: m.id } } as any)
-                }
-              />
-            ))}
-          </View>
-          {hiddenCount > 0 && (
-            <PressableScale
-              style={s.moreMachinesBtn}
-              onPress={() => router.push({ pathname: '/laundry' } as any)}
-            >
-              <Text style={s.moreMachinesText}>
-                +{hiddenCount} more {hiddenCount === 1 ? 'machine' : 'machines'} in Laundry Room
-              </Text>
-              <NestIcon name={Icons.chevronRight} size={13} color={W.forest} />
-            </PressableScale>
-          )}
-        </>
+          <NestIcon name={Icons.chevronRight} size={13} color={W.forest} />
+        </PressableScale>
       )}
     </View>
   );
@@ -814,9 +802,13 @@ export default function HomeScreen() {
 
   const ownWashes = countOwnWashes(historySnapshot.history);
   const level = getWashLevel(ownWashes);
+  const streak = getWashStreak(historySnapshot.history);
+  const badges = getWashBadges(ownWashes);
+  const nextBadge = getNextWashBadge(ownWashes);
   const monthlyPropertyWashes = countPropertyWashesThisMonth(historySnapshot.history);
   const canManage = property.role === 'owner' || property.role === 'admin';
   const location = property.location || 'Ground Floor';
+  const freeMachines = machines.filter((m) => m.status === 'available').length;
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
@@ -845,15 +837,81 @@ export default function HomeScreen() {
 
           <AvailabilityCards machines={machines} />
 
-          {activeSession && (
+          {/* Mini game stats */}
+          <View style={s.statRow}>
+            <StatTile
+              emoji="🔥"
+              label="Wash streak"
+              value={streak}
+              sub={streak > 0 ? 'day streak' : 'Start today'}
+              tone="coral"
+            />
+            <StatTile
+              emoji="🫧"
+              label="Your washes"
+              value={ownWashes}
+              sub={level.title}
+              tone="mint"
+            />
+            <StatTile
+              emoji="✨"
+              label="Property this month"
+              value={monthlyPropertyWashes}
+              sub={`${freeMachines} free now`}
+              tone="gold"
+            />
+          </View>
+
+          {activeSession ? (
             <>
               <SectionHeader label="LIVE NOW" title="Your active wash" />
               <ActiveSessionCard session={activeSession} />
+            </>
+          ) : (
+            <>
+              <SectionHeader label="TODAY'S QUEST" title="Laundry quests" />
+              <QuestCard
+                emoji={freeMachines > 0 ? '🧺' : '⏳'}
+                title={
+                  freeMachines > 0
+                    ? `Grab a free machine (${freeMachines} ready)`
+                    : 'All machines are busy'
+                }
+                body={
+                  freeMachines > 0
+                    ? 'Pick an available washer and start a fresh cycle.'
+                    : 'Watch live availability — a machine frees up when a resident completes their wash.'
+                }
+                meta={freeMachines > 0 ? 'GO' : 'WAIT'}
+                tone={freeMachines > 0 ? 'mint' : 'sky'}
+                onPress={() => router.push({ pathname: '/laundry' } as any)}
+              />
+              {nextBadge ? (
+                <QuestCard
+                  emoji={nextBadge.emoji}
+                  title={`Next badge: ${nextBadge.title}`}
+                  body={nextBadge.description}
+                  meta={`${ownWashes}/${nextBadge.threshold}`}
+                  progress={nextBadge.progress}
+                  tone="gold"
+                  onPress={() => router.push('/profile' as any)}
+                />
+              ) : null}
             </>
           )}
 
           <SectionHeader title="Quick actions" />
           <QuickActions canManage={canManage} />
+
+          <SectionHeader
+            label={`${badges.filter((b) => b.unlocked).length} OF ${badges.length} UNLOCKED`}
+            title="Badge shelf"
+            actionLabel="Profile"
+            onAction={() => router.push('/profile' as any)}
+          />
+          <View style={s.badgeCard}>
+            <BadgeShelf badges={badges} />
+          </View>
 
           <SectionHeader
             title="Laundry room"
@@ -1060,6 +1118,21 @@ const s = StyleSheet.create({
     borderColor: '#F0DEAE',
   },
   cacheBannerText: { fontSize: 11.5, color: '#6B4C0E', lineHeight: 17 },
+
+  statRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
+  badgeCard: {
+    backgroundColor: W.surface,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: W.border,
+    padding: 14,
+    marginBottom: 20,
+    shadowColor: '#0E3528',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
 
   // Availability cards
   availRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },

@@ -1,6 +1,6 @@
 # Nest Development Status & Technical Handoff
 
-**Last Updated:** January 2, 2027 (Phase 5 — Nest Laundry World UI Overhaul)  
+**Last Updated:** January 2, 2027 (Phase 6 — Owner Console + Cozy Gamified World)  
 **Stack:** Expo SDK ~58.1.5 · React 19.3.0 · React Native 0.88.2 · Expo Router ~58.1.2 · TypeScript ~6.0.3 · Supabase (`@supabase/supabase-js`)  
 
 Nest is a shared-laundry management SaaS for PGs and hostels. This document is the source of truth for what is **server-backed**, what remains **demo-only**, and what still needs **manual device verification**.
@@ -16,11 +16,11 @@ Nest is a shared-laundry management SaaS for PGs and hostels. This document is t
 | Washing machines + inventory CRUD | **Server-backed** | Property-scoped, stable IDs, 0/1/2/3/6/8/10+ machines supported. Default seed inventory for a new property is two machines. |
 | Wash sessions (start / active / complete) | **Server-backed** | Atomic RPCs with row locking. Machines are **never** auto-released when a timer hits zero. |
 | Realtime sync | **Server-backed** | Single active-property channel (machines, wash_sessions, property_members, invite_codes) with foreground refresh fallback. |
-| Owner / Admin tools | **Server-backed** | Invite codes, member roles/removal, force-complete stuck sessions; all guarded by RLS + RPCs. |
-| Usage History + wash levels | **Server-backed** | Derived from completed `wash_sessions` for the active property. Nothing gamified is stored separately. |
+| Owner / Admin console | **Server-backed** | Dedicated management-only area (`/owner`): Console (live sessions + force-complete), Residents & Invites, Machines, Activity, Profile. Owners/admins are role-routed away from resident wash tabs and residents cannot enter owner routes. All mutations guarded by RLS + RPCs. |
+| Usage History + wash levels | **Server-backed** | Derived from completed `wash_sessions` for the active property. Nothing gamified is stored separately. Streaks, quests, and badges also recompute from server history. |
 | Drying spaces | **DEMO ONLY** | Static `DRYING_SPACES` array + simulated reservation alerts. Clearly labelled DEMO throughout the UI. |
 | Push notifications | **Not implemented** | UI states "Coming soon" / "not connected" honestly. |
-| Phase 5 "Nest Laundry World" UI | **Implemented** | New visual system, gamified pod UI, branded icons/splash/favicon. |
+| Phase 5–6 Cozy Gamified "Nest Laundry World" UI | **Implemented** | Cozy illustrated room stage, animated machine pods/bubbles, XP levels, streaks, quests, badge shelf, and full owner console in the forest-green/cream/sage palette. |
 | Live multi-device runtime verification | **Pending manual test** | Requires the user's Supabase project with all migrations applied and signed-in devices. |
 
 ---
@@ -49,6 +49,7 @@ Nest/
     │   ├── _layout.tsx           # Root stack: Supabase session restore, route guards, Realtime lifecycle
     │   ├── onboarding.tsx        # 3-slide onboarding (drying slide explicitly marked DEMO PREVIEW)
     │   ├── (auth)/               # login, signup, join-pg, profile-setup
+    │   ├── owner/                # Owner/admin management-only console (role-guarded tabs)
     │   └── (tabs)/
     │       ├── index.tsx         # Home — Nest Laundry World dashboard
     │       ├── laundry/          # Laundry Room, Machine Detail, Manage Machines
@@ -56,17 +57,19 @@ Nest/
     │       ├── drying/           # Drying Spaces — DEMO PREVIEW ONLY
     │       └── profile/          # Profile, Usage History, Owner Tools
     ├── components/
-    │   ├── app-tabs.tsx          # Bottom tabs (native) with Nest icons
-    │   ├── app-tabs.web.tsx      # Web tab chrome
+    │   ├── app-tabs.tsx          # Resident bottom tabs (native) with Nest icons
+    │   ├── app-tabs.web.tsx      # Resident web tab chrome
+    │   ├── owner-tabs.tsx        # Owner console bottom tabs (native)
+    │   ├── owner-tabs.web.tsx    # Owner console web tab chrome
     │   └── ui/
     │       ├── NestWorld.tsx     # Phase 5 gamified UI primitives
     │       └── FormField.tsx     # Auth inputs + primary button
     ├── constants/theme.ts        # NestColors (legacy) + NestWorld (Phase 5 palette)
     ├── data/mockData.ts          # Types, cycle presets, DRYING_SPACES demo data, session timing helpers
-    ├── hooks/                    # useActiveProperty, useSessionHistory
+    ├── hooks/                    # useActiveProperty, useSessionHistory, useOwnerTools
     ├── lib/
     │   ├── supabase.ts           # Supabase client (AsyncStorage persistence + AppState refresh)
-    │   └── gamification.ts       # Truthful level calculation from server history
+    │   └── gamification.ts       # Truthful levels, streaks, quests, and badges from server history
     └── store/
         ├── authStore.ts          # Supabase auth, profile sync, sign-out
         ├── workspaceStore.ts     # Properties/memberships, active property selection
