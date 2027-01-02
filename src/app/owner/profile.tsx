@@ -32,15 +32,14 @@ import {
 import { signOutResident } from '@/store/authStore';
 import { selectProperty } from '@/store/workspaceStore';
 import {
-  DecorativeBubbles,
-  FloatingBubbles,
   Icons,
   NestIcon,
   WorldHeader,
+  type SymbolName,
 } from '@/components/ui/NestWorld';
 
 type SettingsRowProps = {
-  icon: string;
+  icon: SymbolName;
   label: string;
   value?: string;
   onPress: () => void;
@@ -64,7 +63,11 @@ function SettingsRow({ icon, label, value, onPress, destructive, badge }: Settin
             destructive && { backgroundColor: W.coralSoft },
           ]}
         >
-          <Text style={styles.settingsIcon}>{icon}</Text>
+          <NestIcon
+            name={icon}
+            size={17}
+            color={destructive ? W.coral : W.forest}
+          />
         </View>
         <Text style={[styles.settingsLabel, destructive && styles.settingsLabelDestructive]}>
           {label}
@@ -159,24 +162,21 @@ export default function OwnerProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <WorldHeader
+        variant="light"
         title="Profile"
         subtitle={`${roleLabel} account`}
         leading={
           <View style={styles.leadingIcon}>
-            <NestIcon name={Icons.person} size={19} color="#FFFFFF" />
+            <NestIcon name={Icons.person} size={18} color={W.forest} />
           </View>
         }
       >
         <View style={styles.heroCard}>
-          <DecorativeBubbles tone="dark" style={{ opacity: 0.55 }} />
-          <FloatingBubbles count={4} tone="dark" />
-          <View style={styles.avatarRing}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarInitials}>{initials}</Text>
-            </View>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarInitials}>{initials}</Text>
           </View>
           <Text style={styles.ownerName} numberOfLines={1}>
             {displayName}
@@ -186,7 +186,7 @@ export default function OwnerProfileScreen() {
             {property?.location ? ` · ${property.location}` : ''}
           </Text>
           <View style={styles.rolePill}>
-            <NestIcon name={Icons.shield} size={11} color={W.mint} />
+            <NestIcon name={Icons.shield} size={11} color={W.forest} />
             <Text style={styles.rolePillText}>{roleLabel.toUpperCase()}</Text>
             {displayRoom ? <Text style={styles.rolePillText}> · ROOM {displayRoom}</Text> : null}
           </View>
@@ -226,7 +226,7 @@ export default function OwnerProfileScreen() {
           <Text style={styles.settingsGroupLabel}>ACCOUNT</Text>
           <View style={styles.settingsCard}>
             <SettingsRow
-              icon="🏠"
+              icon={Icons.home}
               label="Property"
               value={property?.propertyName || 'Not set'}
               onPress={() =>
@@ -245,7 +245,7 @@ export default function OwnerProfileScreen() {
             />
             <View style={styles.settingsDivider} />
             <SettingsRow
-              icon="📧"
+              icon={Icons.mail}
               label="Email"
               value={profile?.email || 'Not provided'}
               onPress={() =>
@@ -254,7 +254,7 @@ export default function OwnerProfileScreen() {
             />
             <View style={styles.settingsDivider} />
             <SettingsRow
-              icon="🔔"
+              icon={Icons.bell}
               label="Notifications"
               value="Coming soon"
               onPress={() =>
@@ -311,14 +311,14 @@ export default function OwnerProfileScreen() {
           <Text style={styles.settingsGroupLabel}>ABOUT</Text>
           <View style={styles.settingsCard}>
             <SettingsRow
-              icon="ℹ️"
+              icon={Icons.info}
               label="App Version"
               value="1.0.0"
               onPress={() => {}}
             />
             <View style={styles.settingsDivider} />
             <SettingsRow
-              icon="🛡️"
+              icon={Icons.shield}
               label="Owner Console"
               value="Management only"
               onPress={() =>
@@ -334,7 +334,7 @@ export default function OwnerProfileScreen() {
         <View style={styles.settingsGroup}>
           <View style={styles.settingsCard}>
             <SettingsRow
-              icon="🚪"
+              icon={Icons.logout}
               label="Log Out"
               onPress={handleSignOut}
               destructive
@@ -344,7 +344,7 @@ export default function OwnerProfileScreen() {
 
         <View style={styles.footer}>
           <View style={styles.footerBadge}>
-            <Text style={styles.footerLogo}>🌿 Nest</Text>
+            <Text style={styles.footerLogo}>Nest</Text>
           </View>
           <Text style={styles.footerVersion}>Version 1.0.0 · Owner Console</Text>
           <Text style={styles.footerDisclaimer}>
@@ -358,45 +358,37 @@ export default function OwnerProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   leadingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: W.border,
     padding: 16,
     alignItems: 'center',
-    overflow: 'hidden',
   },
-  avatarRing: {
-    padding: 3,
-    borderRadius: 42,
-    borderWidth: 2,
-    borderColor: 'rgba(242,193,78,0.65)',
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    marginBottom: 8,
-  },
+  avatarRing: {},
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: W.gold,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: W.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitials: { fontSize: 25, fontWeight: '900', color: '#5B3E07' },
-  ownerName: { fontSize: 19, fontWeight: '800', color: '#FFFFFF' },
+  avatarInitials: { fontSize: 23, fontWeight: '800', color: W.mint },
+  ownerName: { fontSize: 19, fontWeight: '800', color: W.ink, letterSpacing: -0.3, marginTop: 10 },
   ownerProperty: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
+    color: W.muted,
     fontWeight: '500',
     marginTop: 2,
   },
@@ -404,13 +396,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-    borderRadius: 12,
+    backgroundColor: W.mintSoft,
+    borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
     marginTop: 9,
   },
-  rolePillText: { fontSize: 9, fontWeight: '900', color: W.mint, letterSpacing: 1 },
+  rolePillText: { fontSize: 9, fontWeight: '900', color: W.forest, letterSpacing: 0.9 },
 
   scroll: { flex: 1, backgroundColor: W.bg },
   scrollContent: { paddingTop: 16, paddingBottom: 40 },
@@ -419,15 +411,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 18,
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: W.border,
     padding: 14,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
   scopeKicker: {
     fontSize: 9,
@@ -459,15 +446,10 @@ const styles = StyleSheet.create({
   },
   settingsCard: {
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
   settingsRow: {
     flexDirection: 'row',
@@ -479,10 +461,10 @@ const styles = StyleSheet.create({
   },
   settingsLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
   settingsIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: W.bg,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

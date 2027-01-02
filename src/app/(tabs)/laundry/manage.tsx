@@ -104,7 +104,6 @@ export default function ManageMachinesScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={styles.stateWrap}>
           <View style={styles.stateCard}>
-            <Text style={styles.stateEmoji}>🔒</Text>
             <Text style={styles.stateTitle}>Owner or Admin Access Required</Text>
             <Text style={styles.stateBody}>
               Only the owner or an admin of {property.propertyName} can add, edit, or remove
@@ -256,10 +255,11 @@ export default function ManageMachinesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       {/* Navigation Header */}
       <WorldHeader
+        variant="light"
         title="Manage Machines"
         subtitle={`${property.propertyName} · ${property.location}`}
         onBack={() => {
@@ -290,7 +290,6 @@ export default function ManageMachinesScreen() {
         {/* Staff Banner */}
         <View style={styles.devNoticeBanner}>
           <View style={styles.devNoticeHeader}>
-            <Text style={styles.devNoticeIcon}>🛠️</Text>
             <Text style={styles.devNoticeTitle}>OWNER / ADMIN INVENTORY</Text>
           </View>
           <Text style={styles.devNoticeBody}>
@@ -344,7 +343,6 @@ export default function ManageMachinesScreen() {
 
           {machines.length === 0 ? (
             <View style={styles.emptyStateCard}>
-              <Text style={styles.emptyIcon}>📦</Text>
               <Text style={styles.emptyTitle}>No Machines Registered</Text>
               <Text style={styles.emptySub}>
                 This property has zero washing machines. Tap &quot;Add Machine&quot; to register the first
@@ -379,7 +377,7 @@ export default function ManageMachinesScreen() {
 
                     {/* Metadata details */}
                     <View style={styles.machineMetaRow}>
-                      <Text style={styles.machineMetaText}>📍 {machine.location}</Text>
+                      <Text style={styles.machineMetaText}>{machine.location}</Text>
                       <View style={styles.metaDot} />
                       <Text
                         style={[
@@ -461,7 +459,7 @@ export default function ManageMachinesScreen() {
               {/* Form Validation Alert */}
               {formError && (
                 <View style={styles.formErrorBox}>
-                  <Text style={styles.formErrorText}>⚠️ {formError}</Text>
+                  <Text style={styles.formErrorText}>{formError}</Text>
                 </View>
               )}
 
@@ -666,7 +664,7 @@ export default function ManageMachinesScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: W.forest,
+    backgroundColor: W.bg,
   },
   stateWrap: {
     flex: 1,

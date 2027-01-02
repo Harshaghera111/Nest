@@ -60,7 +60,7 @@ export function CustomTabList(props: TabListProps) {
     <View {...props} style={styles.tabListContainer}>
       <View style={styles.innerContainer}>
         <View style={styles.brandBadge}>
-          <Text style={styles.brandText}>🌿 Nest · Owner</Text>
+          <Text style={styles.brandText}>Nest · Owner</Text>
         </View>
         {props.children}
       </View>
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   innerContainer: {
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.four,
-    borderRadius: 22,
+    borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',
     flexGrow: 1,
@@ -89,11 +89,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.94)',
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    elevation: 8,
   },
   brandBadge: {
     marginRight: 'auto',
@@ -116,7 +111,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 14,
   },
-  tabButtonViewFocused: { backgroundColor: W.mintSoft },
+  tabButtonViewFocused: { backgroundColor: W.mintSoft, borderRadius: 11 },
   tabLabel: { fontSize: 13, fontWeight: '700', color: W.muted },
   tabLabelFocused: { color: W.forest, fontWeight: '800' },
 });

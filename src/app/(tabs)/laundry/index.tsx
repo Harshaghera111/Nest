@@ -27,7 +27,6 @@ import { usePropertyInventory, useRealtimeState, useWorkspace } from '@/hooks/us
 import { initPropertyInventory } from '@/store/inventoryStore';
 import { refreshWorkspace } from '@/store/workspaceStore';
 import {
-  DecorativeBubbles,
   Icons,
   MachinePodCard,
   NestIcon,
@@ -113,21 +112,22 @@ function LaundryHeader({
         : 'Updates on refresh';
   const syncColor =
     realtime.status === 'connected'
-      ? W.mint
+      ? W.forestMid
       : realtime.status === 'connecting'
-        ? W.sky
-        : 'rgba(255,255,255,0.5)';
+        ? '#3E8CA6'
+        : W.faint;
 
   const availPct = total > 0 ? available / total : 0;
   const occPct = total > 0 ? occupied / total : 0;
 
   return (
     <WorldHeader
+      variant="light"
       title="Laundry Room"
       subtitle={`${propertyName} · ${location}`}
       leading={
         <View style={styles.leadingIcon}>
-          <NestIcon name={Icons.washerFill} size={19} color="#FFFFFF" />
+          <NestIcon name={Icons.washerFill} size={18} color={W.forest} />
         </View>
       }
       right={
@@ -139,13 +139,12 @@ function LaundryHeader({
             accessibilityLabel="Manage inventory"
             hitSlop={8}
           >
-            <NestIcon name={Icons.settings} size={18} color="#FFFFFF" />
+            <NestIcon name={Icons.settings} size={17} color={W.ink} />
           </Pressable>
         ) : undefined
       }
     >
       <View style={styles.summaryCard}>
-        <DecorativeBubbles tone="dark" style={{ opacity: 0.5 }} />
         <View style={styles.summaryTop}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.summaryTitle}>
@@ -163,27 +162,27 @@ function LaundryHeader({
 
         <View style={styles.progressBar}>
           {available > 0 && (
-            <View style={[styles.progressSegment, { width: `${availPct * 100}%`, backgroundColor: W.mint }]} />
+            <View style={[styles.progressSegment, { width: `${availPct * 100}%`, backgroundColor: W.forestMid }]} />
           )}
           {occupied > 0 && (
             <View style={[styles.progressSegment, { width: `${occPct * 100}%`, backgroundColor: W.coral }]} />
           )}
-          {total === 0 && <View style={[styles.progressSegment, { width: '100%', backgroundColor: 'rgba(255,255,255,0.15)' }]} />}
+          {total === 0 && <View style={[styles.progressSegment, { width: '100%', backgroundColor: W.bgDeep }]} />}
         </View>
 
         <View style={styles.statPillsRow}>
-          <View style={[styles.statPill, { backgroundColor: 'rgba(159,228,194,0.2)' }]}>
-            <View style={[styles.statDot, { backgroundColor: W.mint }]} />
-            <Text style={[styles.statText, { color: W.mint }]}>{available} Free</Text>
+          <View style={[styles.statPill, { backgroundColor: W.mintSoft }]}>
+            <View style={[styles.statDot, { backgroundColor: W.forestMid }]} />
+            <Text style={[styles.statText, { color: W.forest }]}>{available} Free</Text>
           </View>
-          <View style={[styles.statPill, { backgroundColor: 'rgba(224,122,95,0.22)' }]}>
-            <View style={[styles.statDot, { backgroundColor: '#FFA38C' }]} />
-            <Text style={[styles.statText, { color: '#FFC2B3' }]}>{occupied} In use</Text>
+          <View style={[styles.statPill, { backgroundColor: W.coralSoft }]}>
+            <View style={[styles.statDot, { backgroundColor: W.coral }]} />
+            <Text style={[styles.statText, { color: '#95412C' }]}>{occupied} In use</Text>
           </View>
           {maintenance > 0 && (
-            <View style={[styles.statPill, { backgroundColor: 'rgba(255,255,255,0.14)' }]}>
-              <View style={[styles.statDot, { backgroundColor: 'rgba(255,255,255,0.6)' }]} />
-              <Text style={[styles.statText, { color: 'rgba(255,255,255,0.8)' }]}>
+            <View style={[styles.statPill, { backgroundColor: W.bgDeep }]}>
+              <View style={[styles.statDot, { backgroundColor: W.faint }]} />
+              <Text style={[styles.statText, { color: W.muted }]}>
                 {maintenance} Service
               </Text>
             </View>
@@ -212,9 +211,9 @@ function IllustratedRoom({
   return (
     <View style={styles.roomSection}>
       <View style={styles.hintBanner}>
-        <Text style={styles.hintEmoji}>👆</Text>
+        <NestIcon name={Icons.info} size={15} color={W.muted} />
         <Text style={styles.hintText}>
-          Tap a glowing machine pod to open its controls.
+          Tap a machine in the room to open its controls.
         </Text>
       </View>
 
@@ -230,7 +229,9 @@ function IllustratedRoom({
 
           {machines.length === 0 && (
             <View style={styles.canvasEmptyOverlay}>
-              <Text style={styles.canvasEmptyIcon}>🌿</Text>
+              <View style={styles.canvasEmptyIconWrap}>
+                <NestIcon name={Icons.leaf} size={22} color={W.forest} />
+              </View>
               <Text style={styles.canvasEmptyTitle}>No machines assigned</Text>
               <Text style={styles.canvasEmptySub}>
                 {canManage
@@ -311,7 +312,7 @@ function IllustratedRoom({
         {machines.length > mappedCount && (
           <View style={styles.annexNotice}>
             <Text style={styles.annexNoticeText}>
-              ℹ️ {machines.length - mappedCount} additional{' '}
+              {machines.length - mappedCount} additional{' '}
               {machines.length - mappedCount > 1 ? 'machines are' : 'machine is'} in annex bays — all
               available as pods below.
             </Text>
@@ -383,7 +384,9 @@ function MachineGrid({
 
       {filtered.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Text style={styles.emptyEmoji}>{machines.length === 0 ? '🫧' : '🔎'}</Text>
+          <View style={styles.emptyIconWrap}>
+            <NestIcon name={machines.length === 0 ? Icons.washer : Icons.search} size={20} color={W.forest} />
+          </View>
           <Text style={styles.emptyTitle}>
             {machines.length === 0 ? 'No machines registered' : 'Nothing in this status'}
           </Text>
@@ -445,7 +448,7 @@ export default function LaundryScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Try Again"
@@ -459,7 +462,7 @@ export default function LaundryScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="No property joined yet"
             body="Join your PG with an invitation code, or create a property as owner, to see its laundry room."
             actionLabel="Set Up Your PG →"
@@ -481,7 +484,7 @@ export default function LaundryScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🧺"
+          icon={Icons.washer}
           title="Could not load machines"
           body={inventoryError || 'Please check your connection and try again.'}
           actionLabel="Try Again"
@@ -502,7 +505,7 @@ export default function LaundryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
@@ -546,35 +549,36 @@ export default function LaundryScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   loadingText: { fontSize: 14, color: W.muted, fontWeight: '600' },
   scrollView: { flex: 1, backgroundColor: W.bg },
   scrollContent: { flexGrow: 1, backgroundColor: W.bg },
 
   // Header
   leadingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   summaryCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.17)',
-    overflow: 'hidden',
+    borderColor: W.border,
   },
   summaryTop: {
     flexDirection: 'row',
@@ -583,24 +587,24 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
-  summaryTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 },
-  summarySubtitle: { fontSize: 11.5, color: 'rgba(255,255,255,0.68)', marginTop: 2 },
-  summarySub: { fontSize: 11.5, color: 'rgba(255,255,255,0.68)', marginTop: 2 },
+  summaryTitle: { fontSize: 17, fontWeight: '800', color: W.ink, letterSpacing: -0.3 },
+  summarySubtitle: { fontSize: 11.5, color: W.muted, marginTop: 2 },
+  summarySub: { fontSize: 11.5, color: W.muted, marginTop: 2 },
   syncPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.18)',
+    backgroundColor: W.bg,
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 12,
     gap: 5,
   },
   syncDot: { width: 6, height: 6, borderRadius: 3 },
-  syncText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
+  syncText: { fontSize: 10, fontWeight: '700', color: W.muted },
   progressBar: {
-    height: 8,
-    backgroundColor: 'rgba(0,0,0,0.22)',
-    borderRadius: 4,
+    height: 6,
+    backgroundColor: W.bgDeep,
+    borderRadius: 3,
     flexDirection: 'row',
     overflow: 'hidden',
     marginBottom: 12,
@@ -616,15 +620,12 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   statDot: { width: 6, height: 6, borderRadius: 3 },
-  statText: { fontSize: 11.5, fontWeight: '800' },
+  statText: { fontSize: 11.5, fontWeight: '700' },
 
   // Body
   body: {
     backgroundColor: W.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -18,
-    paddingTop: 20,
+    paddingTop: 18,
     paddingHorizontal: 16,
     paddingBottom: 8,
     flex: 1,
@@ -648,8 +649,8 @@ const styles = StyleSheet.create({
     backgroundColor: W.surface,
     paddingHorizontal: 14,
     paddingVertical: 9,
-    borderRadius: 14,
-    marginBottom: 12,
+    borderRadius: 12,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: W.border,
     gap: 8,
@@ -658,20 +659,15 @@ const styles = StyleSheet.create({
   hintText: { flex: 1, fontSize: 12, fontWeight: '600', color: W.muted },
   canvasFrame: {
     backgroundColor: W.surface,
-    borderRadius: 24,
-    padding: 10,
+    borderRadius: 20,
+    padding: 8,
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
   },
   canvas: {
     width: '100%',
     aspectRatio: 1200 / 896,
-    borderRadius: 18,
+    borderRadius: 14,
     overflow: 'hidden',
     position: 'relative',
     backgroundColor: '#F3EFEA',
@@ -682,12 +678,21 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(247,243,236,0.9)',
+    backgroundColor: 'rgba(244,240,231,0.92)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
   canvasEmptyIcon: { fontSize: 30, marginBottom: 6 },
+  canvasEmptyIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: W.mintSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
   canvasEmptyTitle: { fontSize: 16, fontWeight: '800', color: W.ink, marginBottom: 4 },
   canvasEmptySub: {
     fontSize: 12,
@@ -827,6 +832,15 @@ const styles = StyleSheet.create({
     borderColor: W.border,
   },
   emptyEmoji: { fontSize: 28, marginBottom: 6 },
+  emptyIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: W.mintSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
   emptyTitle: { fontSize: 15, fontWeight: '800', color: W.ink, marginBottom: 4 },
   emptyText: { fontSize: 12, color: W.muted, textAlign: 'center', lineHeight: 18 },
 });

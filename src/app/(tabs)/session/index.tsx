@@ -28,8 +28,9 @@ import {
   subscribeInventory,
 } from '@/store/inventoryStore';
 import {
-  DecorativeBubbles,
+  Icons,
   LiveDot,
+  NestIcon,
   PressableScale,
   ProgressBar,
   SectionHeader,
@@ -39,9 +40,10 @@ import {
 
 // ─── Stage Tracker ────────────────────────────────────────────────────────────
 
+const STAGE_ICONS = [Icons.sparkles, Icons.droplet, Icons.refresh, Icons.check];
+
 function StageTracker({ currentStage }: { currentStage: ActiveSession['stage'] }) {
   const stages: ActiveSession['stage'][] = ['Wash', 'Rinse', 'Spin', 'Done'];
-  const stageIcons = ['🫧', '💦', '🌀', '✅'];
   const currentIdx = Math.max(0, stages.indexOf(currentStage));
 
   return (
@@ -61,7 +63,11 @@ function StageTracker({ currentStage }: { currentStage: ActiveSession['stage'] }
                   isFuture && styles.stageCircleFuture,
                 ]}
               >
-                <Text style={styles.stageCircleEmoji}>{stageIcons[i]}</Text>
+                <NestIcon
+                  name={STAGE_ICONS[i] ?? Icons.droplet}
+                  size={18}
+                  color={isActive ? '#FFFFFF' : isDone ? W.forest : W.faint}
+                />
               </View>
               <Text
                 style={[
@@ -89,7 +95,7 @@ function NoSessionView() {
   return (
     <View style={styles.noSessionCard}>
       <View style={styles.noSessionIconWrap}>
-        <Text style={styles.noSessionEmoji}>🫧</Text>
+        <NestIcon name={Icons.washer} size={26} color={W.forest} />
       </View>
       <Text style={styles.noSessionTitle}>No active session</Text>
       <Text style={styles.noSessionBody}>
@@ -177,10 +183,11 @@ export default function SessionScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
         <WorldHeader
+          variant="light"
           title="Active Session"
           subtitle={session ? `${session.machineName} · ${session.cycleLabel}` : 'No wash running'}
           onBack={() => {
@@ -194,10 +201,9 @@ export default function SessionScreen() {
         >
           {session ? (
             <View style={styles.dialCard}>
-              <DecorativeBubbles tone="dark" style={{ opacity: 0.5 }} />
               <View style={styles.dialTopRow}>
                 <View style={styles.liveBadge}>
-                  <LiveDot color={isDone ? W.gold : W.mint} size={7} />
+                  <LiveDot color={isDone ? W.gold : W.forestMid} size={7} />
                   <Text style={styles.liveBadgeText}>
                     {isDone ? 'READY FOR COLLECTION' : 'LIVE SESSION'}
                   </Text>
@@ -214,9 +220,9 @@ export default function SessionScreen() {
 
               <ProgressBar
                 progress={progress}
-                color={isDone ? W.gold : W.mint}
-                trackColor="rgba(255,255,255,0.18)"
-                height={8}
+                color={isDone ? W.gold : W.forestMid}
+                trackColor={W.bgDeep}
+                height={7}
               />
               <View style={styles.dialFooterRow}>
                 <Text style={styles.dialFooterText}>
@@ -235,7 +241,9 @@ export default function SessionScreen() {
             <>
               {isDone && (
                 <View style={styles.doneBanner}>
-                  <Text style={styles.doneBannerEmoji}>🧺</Text>
+                  <View style={styles.doneBannerIcon}>
+                    <NestIcon name={Icons.shirt} size={18} color="#8A6312" />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.doneBannerTitle}>Cycle complete — collect your clothes</Text>
                     <Text style={styles.doneBannerBody}>
@@ -278,7 +286,7 @@ export default function SessionScreen() {
               </View>
 
               <View style={styles.advisoryBox}>
-                <Text style={styles.advisoryTitle}>📋 Friendly reminder</Text>
+                <Text style={styles.advisoryTitle}>Friendly reminder</Text>
                 <Text style={styles.advisoryText}>
                   Collect your clothes promptly when the cycle finishes to keep the machine free for
                   other residents. Nest does not automatically release machines when the timer hits
@@ -322,17 +330,16 @@ export default function SessionScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   scroll: { flex: 1, backgroundColor: W.bg },
 
   // Dial card
   dialCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 24,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    overflow: 'hidden',
+    borderColor: W.border,
   },
   dialTopRow: {
     flexDirection: 'row',
@@ -344,7 +351,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(0,0,0,0.18)',
+    backgroundColor: W.bg,
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -352,33 +359,30 @@ const styles = StyleSheet.create({
   liveBadgeText: {
     fontSize: 9.5,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: W.muted,
     letterSpacing: 1,
   },
-  dialPercent: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.75)' },
-  dialCenter: { alignItems: 'center', paddingVertical: 10 },
+  dialPercent: { fontSize: 13, fontWeight: '800', color: W.muted },
+  dialCenter: { alignItems: 'center', paddingVertical: 12 },
   dialValue: {
-    fontSize: 52,
-    fontWeight: '900',
-    color: '#FFFFFF',
+    fontSize: 50,
+    fontWeight: '800',
+    color: W.ink,
     letterSpacing: -1.5,
-    lineHeight: 58,
+    lineHeight: 56,
   },
-  dialUnit: { fontSize: 12, color: 'rgba(255,255,255,0.68)', fontWeight: '600', marginTop: 2 },
+  dialUnit: { fontSize: 12, color: W.muted, fontWeight: '600', marginTop: 2 },
   dialFooterRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginTop: 8,
   },
-  dialFooterText: { fontSize: 10.5, color: 'rgba(255,255,255,0.62)', fontWeight: '600' },
+  dialFooterText: { fontSize: 10.5, color: W.muted, fontWeight: '600' },
 
   // Body
   body: {
     backgroundColor: W.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -18,
-    paddingTop: 20,
+    paddingTop: 18,
     paddingHorizontal: 16,
   },
 
@@ -388,11 +392,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 10,
     backgroundColor: W.goldSoft,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F0DEAE',
+    borderColor: '#EEDFBE',
     padding: 14,
     marginBottom: 18,
+  },
+  doneBannerIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: 'rgba(255,255,255,0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   doneBannerEmoji: { fontSize: 22 },
   doneBannerTitle: { fontSize: 13.5, fontWeight: '800', color: '#6B4C0E', marginBottom: 3 },
@@ -401,17 +413,12 @@ const styles = StyleSheet.create({
   // Stage tracker
   stageCard: {
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: W.border,
     paddingVertical: 18,
     paddingHorizontal: 10,
     marginBottom: 18,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   stageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   stageItem: { alignItems: 'center', gap: 6 },
@@ -493,18 +500,13 @@ const styles = StyleSheet.create({
 
   // End button
   endBtn: {
-    backgroundColor: W.coral,
-    borderRadius: 18,
-    paddingVertical: 18,
+    backgroundColor: W.forest,
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: 'center',
     marginBottom: 10,
-    elevation: 3,
-    shadowColor: W.coral,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
   },
-  endBtnText: { fontSize: 15.5, fontWeight: '900', color: '#FFFFFF', letterSpacing: 0.1 },
+  endBtnText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.1 },
   endBtnNote: {
     fontSize: 11,
     color: W.faint,
@@ -523,22 +525,17 @@ const styles = StyleSheet.create({
   // No session
   noSessionCard: {
     backgroundColor: W.surface,
-    borderRadius: 24,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: W.border,
     padding: 24,
     alignItems: 'center',
     marginTop: 8,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.07,
-    shadowRadius: 12,
-    elevation: 3,
   },
   noSessionIconWrap: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 60,
+    height: 60,
+    borderRadius: 18,
     backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',

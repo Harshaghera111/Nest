@@ -1,9 +1,10 @@
 /**
  * src/components/ui/NestWorld.tsx
- * Phase 5 "Nest Laundry World" visual primitives.
+ * Nest shared visual language.
  *
- * Pure React Native views (no extra dependencies): machine pods, animated
- * bubbles, status pills, progress bars, headers, and the wash-level card.
+ * A calm, editorial system built from pure React Native views: deep-pine
+ * anchors, warm-paper surfaces, crisp typography, restrained status colour and
+ * a clean illustrated washer primitive. No extra rendering dependencies.
  */
 
 import React, { useEffect, useState } from 'react';
@@ -51,13 +52,14 @@ export const Icons = {
   bell: { ios: 'bell', android: 'notifications', web: 'notifications' },
   back: { ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' },
   chevronRight: { ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' },
+  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   history: { ios: 'clock.arrow.circlepath', android: 'history', web: 'history' },
   timer: { ios: 'timer', android: 'timer', web: 'timer' },
+  clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
   sparkles: { ios: 'sparkles', android: 'auto_awesome', web: 'auto_awesome' },
   settings: { ios: 'gearshape.fill', android: 'settings', web: 'settings' },
   wrench: { ios: 'wrench.fill', android: 'build', web: 'build' },
   check: { ios: 'checkmark', android: 'check', web: 'check' },
-  chevronDown: { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' },
   refresh: { ios: 'arrow.clockwise', android: 'refresh', web: 'refresh' },
   grid: { ios: 'square.grid.2x2.fill', android: 'grid_view', web: 'grid_view' },
   people: { ios: 'person.2.fill', android: 'group', web: 'group' },
@@ -70,9 +72,59 @@ export const Icons = {
   search: { ios: 'magnifyingglass', android: 'search', web: 'search' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
   close: { ios: 'xmark', android: 'close', web: 'close' },
+  leaf: { ios: 'leaf.fill', android: 'eco', web: 'eco' },
+  droplet: { ios: 'drop.fill', android: 'water_drop', web: 'water_drop' },
+  shirt: { ios: 'tshirt.fill', android: 'checkroom', web: 'checkroom' },
+  info: { ios: 'info.circle', android: 'info', web: 'info' },
+  lock: { ios: 'lock.fill', android: 'lock', web: 'lock' },
+  mail: { ios: 'envelope.fill', android: 'mail', web: 'mail' },
+  moon: { ios: 'moon.fill', android: 'dark_mode', web: 'dark_mode' },
+  edit: { ios: 'pencil', android: 'edit', web: 'edit' },
+  trash: { ios: 'trash', android: 'delete', web: 'delete' },
+  arrowUpRight: { ios: 'arrow.up.right', android: 'north_east', web: 'north_east' },
+  play: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
+  pause: { ios: 'pause.fill', android: 'pause', web: 'pause' },
+  flame: { ios: 'flame.fill', android: 'local_fire_department', web: 'local_fire_department' },
+  calendar: { ios: 'calendar', android: 'calendar_today', web: 'calendar_today' },
+  door: { ios: 'door.left.hand.open', android: 'meeting_room', web: 'meeting_room' },
 } satisfies Record<string, SymbolName>;
 
-// ─── Decorative bubbles ───────────────────────────────────────────────────────
+// ─── Brand mark ───────────────────────────────────────────────────────────────
+
+export function BrandMark({
+  light = false,
+  compact = false,
+}: {
+  light?: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <View style={brand.row}>
+      <View style={[brand.mark, light && brand.markLight]}>
+        <NestIcon name={Icons.leaf} size={compact ? 13 : 15} color={light ? W.forest : W.mint} />
+      </View>
+      <Text style={[brand.word, compact && { fontSize: 15 }, light && { color: '#FFFFFF' }]}>
+        Nest
+      </Text>
+    </View>
+  );
+}
+
+const brand = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mark: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: W.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markLight: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  word: { fontSize: 18, fontWeight: '900', color: W.forest, letterSpacing: -0.7 },
+});
+
+// ─── Abstract ambient decoration ──────────────────────────────────────────────
 
 export function DecorativeBubbles({
   tone = 'light',
@@ -81,28 +133,40 @@ export function DecorativeBubbles({
   tone?: 'light' | 'dark';
   style?: StyleProp<ViewStyle>;
 }) {
-  const color = tone === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(23,77,58,0.10)';
-  const ring = tone === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(23,77,58,0.06)';
+  const line = tone === 'dark' ? 'rgba(255,255,255,0.11)' : 'rgba(18,61,48,0.08)';
+  const fill = tone === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(18,61,48,0.04)';
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, style]}>
-      <View style={[bub.b1, { backgroundColor: color }]} />
-      <View style={[bub.b2, { borderColor: ring, borderWidth: 2 }]} />
-      <View style={[bub.b3, { backgroundColor: color }]} />
-      <View style={[bub.b4, { borderColor: ring, borderWidth: 2 }]} />
-      <View style={[bub.b5, { backgroundColor: color }]} />
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, style]}>
+      <View style={[arc.big, { borderColor: line, backgroundColor: fill }]} />
+      <View style={[arc.small, { borderColor: line }]} />
+      <View style={[arc.dot, { backgroundColor: line }]} />
+      <View style={[arc.rule, { backgroundColor: line }]} />
     </View>
   );
 }
 
-const bub = StyleSheet.create({
-  b1: { position: 'absolute', width: 92, height: 92, borderRadius: 46, top: -28, right: -22 },
-  b2: { position: 'absolute', width: 46, height: 46, borderRadius: 23, top: 44, right: 74 },
-  b3: { position: 'absolute', width: 18, height: 18, borderRadius: 9, top: 112, right: 26 },
-  b4: { position: 'absolute', width: 70, height: 70, borderRadius: 35, bottom: -34, left: -18 },
-  b5: { position: 'absolute', width: 14, height: 14, borderRadius: 7, bottom: 24, left: 56 },
+const arc = StyleSheet.create({
+  big: {
+    position: 'absolute',
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    borderWidth: 1,
+    top: -76,
+    right: -58,
+  },
+  small: {
+    position: 'absolute',
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 1,
+    top: 44,
+    right: 56,
+  },
+  dot: { position: 'absolute', width: 8, height: 8, borderRadius: 4, top: 32, right: 26 },
+  rule: { position: 'absolute', width: 72, height: 1, bottom: 26, left: 18 },
 });
-
-// ─── Animated floating bubbles ────────────────────────────────────────────────
 
 type BubbleSeed = {
   left: number;
@@ -146,12 +210,9 @@ function FloatingBubble({
 
   const opacity = progress.interpolate({
     inputRange: [0, 0.15, 0.78, 1],
-    outputRange: [0, tone === 'dark' ? 0.55 : 0.42, tone === 'dark' ? 0.4 : 0.28, 0],
+    outputRange: [0, tone === 'dark' ? 0.42 : 0.32, tone === 'dark' ? 0.3 : 0.2, 0],
   });
-  const translateY = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, -seed.rise],
-  });
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, -seed.rise] });
   const translateX = progress.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [0, seed.drift, 0],
@@ -166,9 +227,9 @@ function FloatingBubble({
         width: seed.size,
         height: seed.size,
         borderRadius: seed.size / 2,
-        borderWidth: 1.2,
-        borderColor: tone === 'dark' ? 'rgba(255,255,255,0.65)' : 'rgba(23,77,58,0.25)',
-        backgroundColor: tone === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.5)',
+        borderWidth: 1,
+        borderColor: tone === 'dark' ? 'rgba(255,255,255,0.5)' : 'rgba(18,61,48,0.2)',
+        backgroundColor: tone === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.4)',
         opacity,
         transform: [{ translateY }, { translateX }],
       }}
@@ -189,11 +250,11 @@ export function FloatingBubbles({
     Array.from({ length: count }, (_, index) => ({
       left: 4 + ((index * 37) % 88),
       bottom: (index * 13) % 44,
-      size: 6 + ((index * 7) % 12),
+      size: 5 + ((index * 7) % 9),
       delay: (index * 410) % 2200,
-      duration: 2800 + ((index * 431) % 1800),
-      rise: 120 + ((index * 29) % 60),
-      drift: (index % 2 === 0 ? 1 : -1) * (6 + ((index * 5) % 12)),
+      duration: 3000 + ((index * 431) % 1800),
+      rise: 110 + ((index * 29) % 50),
+      drift: (index % 2 === 0 ? 1 : -1) * (5 + ((index * 5) % 10)),
     })),
   );
 
@@ -218,6 +279,7 @@ export function WorldHeader({
   children,
   style,
   compact,
+  variant = 'dark',
 }: {
   title: string;
   subtitle?: string;
@@ -228,37 +290,44 @@ export function WorldHeader({
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
+  variant?: 'dark' | 'light';
 }) {
+  const light = variant === 'light';
+  const iconColor = light ? W.ink : '#FFFFFF';
   return (
-    <View style={[hdr.wrap, style]}>
-      <DecorativeBubbles tone="dark" />
+    <View style={[hdr.wrap, light ? hdr.wrapLight : hdr.wrapDark, style]}>
+      {!light && <DecorativeBubbles tone="dark" />}
       <View style={hdr.topRow}>
         {leading ? (
           leading
         ) : onBack ? (
           <Pressable
             onPress={onBack}
-            style={({ pressed }) => [hdr.circleBtn, pressed && { opacity: 0.7 }]}
+            style={({ pressed }) => [
+              hdr.circleBtn,
+              light ? hdr.circleBtnLight : hdr.circleBtnDark,
+              pressed && { opacity: 0.7 },
+            ]}
             accessibilityRole="button"
             accessibilityLabel={onBackLabel || 'Go back'}
             hitSlop={8}
           >
-            <NestIcon name={Icons.back} size={20} color="#FFFFFF" />
+            <NestIcon name={Icons.back} size={19} color={iconColor} />
           </Pressable>
         ) : (
-          <View style={{ width: 38 }} />
+          <View style={{ width: 40 }} />
         )}
-        <View style={hdr.titleWrap}>
-          <Text style={hdr.title} numberOfLines={1}>
+        <View style={[hdr.titleWrap, light && { alignItems: 'flex-start' }]}>
+          <Text style={[hdr.title, light && hdr.titleLight]} numberOfLines={1}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={hdr.subtitle} numberOfLines={1}>
+            <Text style={[hdr.subtitle, light && hdr.subtitleLight]} numberOfLines={1}>
               {subtitle}
             </Text>
           ) : null}
         </View>
-        {right ?? <View style={{ width: 38 }} />}
+        {right ?? <View style={{ width: 40 }} />}
       </View>
       {!compact && children ? <View style={hdr.children}>{children}</View> : null}
     </View>
@@ -266,41 +335,30 @@ export function WorldHeader({
 }
 
 const hdr = StyleSheet.create({
-  wrap: {
-    backgroundColor: W.forest,
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 26,
-    overflow: 'hidden',
-  },
+  wrap: { paddingHorizontal: 18, paddingTop: 8, overflow: 'hidden' },
+  wrapDark: { backgroundColor: W.forestDeep, paddingBottom: 24 },
+  wrapLight: { backgroundColor: W.bg, paddingBottom: 16 },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   circleBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  circleBtnDark: { backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  circleBtnLight: { backgroundColor: W.surface, borderWidth: 1, borderColor: W.border },
   titleWrap: { flex: 1, alignItems: 'center' },
-  title: {
-    fontSize: 19,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: -0.3,
-  },
-  subtitle: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.72)',
-    marginTop: 2,
-  },
+  title: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.4 },
+  titleLight: { fontSize: 26, fontWeight: '800', color: W.ink, letterSpacing: -0.9 },
+  subtitle: { fontSize: 11.5, fontWeight: '600', color: 'rgba(255,255,255,0.64)', marginTop: 2 },
+  subtitleLight: { fontSize: 12, color: W.muted, marginTop: 3 },
   children: { marginTop: 12 },
 });
 
@@ -329,8 +387,8 @@ export function PressableScale({
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
         style,
-        pressed && !disabled && { transform: [{ scale: 0.97 }], opacity: 0.92 },
-        disabled && { opacity: 0.55 },
+        pressed && !disabled && { transform: [{ scale: 0.98 }], opacity: 0.92 },
+        disabled && { opacity: 0.5 },
       ]}
     >
       {children}
@@ -349,10 +407,10 @@ export function StatusPill({
 }) {
   const theme =
     status === 'available'
-      ? { bg: W.mintSoft, color: '#1B6B4A', dot: '#2E9C70' }
+      ? { bg: W.mintSoft, color: '#175E40', dot: '#2B8A60' }
       : status === 'occupied'
-        ? { bg: W.coralSoft, color: '#9C4530', dot: W.coral }
-        : { bg: '#EEF0EF', color: '#54615A', dot: '#94A39B' };
+        ? { bg: W.coralSoft, color: '#95412C', dot: W.coral }
+        : { bg: '#EEF0EF', color: '#4F5D55', dot: '#8E9C94' };
   const text = label ?? (status === 'available' ? 'Free' : status === 'occupied' ? 'In use' : 'Service');
   return (
     <View
@@ -377,17 +435,17 @@ const pill = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 20,
+    borderRadius: 16,
     alignSelf: 'flex-start',
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  text: { fontSize: 11, fontWeight: '800', letterSpacing: 0.1 },
+  text: { fontSize: 10.5, fontWeight: '800', letterSpacing: 0.1 },
 });
 
 export function Badge({
   label,
   bg = W.goldSoft,
-  color = '#8A6312',
+  color = '#7A5A14',
 }: {
   label: string;
   bg?: string;
@@ -401,15 +459,15 @@ export function Badge({
 }
 
 const badge = StyleSheet.create({
-  wrap: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2.5, alignSelf: 'flex-start' },
-  text: { fontSize: 9, fontWeight: '800', letterSpacing: 0.7 },
+  wrap: { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2.5, alignSelf: 'flex-start' },
+  text: { fontSize: 9, fontWeight: '900', letterSpacing: 0.7 },
 });
 
 export function ProgressBar({
   progress,
   color = W.forest,
-  trackColor = 'rgba(23,77,58,0.12)',
-  height = 8,
+  trackColor = 'rgba(18,61,48,0.10)',
+  height = 7,
   style,
 }: {
   progress: number;
@@ -446,13 +504,13 @@ export function LiveDot({ color = W.mint, size = 8 }: { color?: string; size?: n
       Animated.sequence([
         Animated.timing(pulse, {
           toValue: 1.55,
-          duration: 850,
+          duration: 900,
           easing: Easing.out(Easing.quad),
           useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulse, {
           toValue: 1,
-          duration: 850,
+          duration: 900,
           easing: Easing.in(Easing.quad),
           useNativeDriver: Platform.OS !== 'web',
         }),
@@ -495,7 +553,7 @@ export function PulseRing({
     const loop = Animated.loop(
       Animated.timing(pulse, {
         toValue: 1,
-        duration: 1700,
+        duration: 1800,
         easing: Easing.out(Easing.quad),
         useNativeDriver: Platform.OS !== 'web',
       }),
@@ -512,18 +570,12 @@ export function PulseRing({
           width: size,
           height: size,
           borderRadius: size / 2,
-          borderWidth: 2,
+          borderWidth: 1.5,
           borderColor: color,
-          opacity: pulse.interpolate({
-            inputRange: [0, 0.7, 1],
-            outputRange: [0.75, 0.25, 0],
-          }),
+          opacity: pulse.interpolate({ inputRange: [0, 0.7, 1], outputRange: [0.65, 0.2, 0] }),
           transform: [
             {
-              scale: pulse.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.55, 1.35],
-              }),
+              scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.35] }),
             },
           ],
         },
@@ -539,28 +591,31 @@ type PodStatus = 'available' | 'occupied' | 'maintenance';
 
 const POD_THEME: Record<
   PodStatus,
-  { ring: string; soft: string; led: string; glass: string; border: string }
+  { ring: string; soft: string; led: string; glass: string; border: string; icon: string }
 > = {
   available: {
-    ring: '#2E9C70',
-    soft: '#DDF3E9',
-    led: '#3BC48A',
-    glass: '#EAF6F0',
-    border: '#CDE4D8',
+    ring: W.forest,
+    soft: W.mintSoft,
+    led: '#31A573',
+    glass: '#DCEFE4',
+    border: '#D5E2D9',
+    icon: W.forest,
   },
   occupied: {
-    ring: W.coral,
-    soft: '#FBE7E2',
-    led: '#F0A08A',
-    glass: '#FBEDE8',
-    border: '#F1D2C8',
+    ring: '#B86048',
+    soft: W.coralSoft,
+    led: W.coral,
+    glass: '#F6E2DA',
+    border: '#E8D3CA',
+    icon: '#9A4934',
   },
   maintenance: {
-    ring: '#94A39B',
-    soft: '#EDF0EE',
-    led: '#B5C0BA',
-    glass: '#F1F3F2',
-    border: '#DDE3DF',
+    ring: '#7C8982',
+    soft: '#EFF1EF',
+    led: '#9AA7A0',
+    glass: '#E9EDEA',
+    border: '#D9DFDB',
+    icon: '#5C6862',
   },
 };
 
@@ -576,7 +631,7 @@ function PodBubbles({ size }: { size: number }) {
           Animated.delay(delay),
           Animated.timing(value, {
             toValue: 1,
-            duration: 1600,
+            duration: 1700,
             easing: Easing.out(Easing.quad),
             useNativeDriver: Platform.OS !== 'web',
           }),
@@ -587,20 +642,20 @@ function PodBubbles({ size }: { size: number }) {
           }),
         ]),
       );
-    const loops = [makeLoop(v1, 0), makeLoop(v2, 500), makeLoop(v3, 1000)];
+    const loops = [makeLoop(v1, 0), makeLoop(v2, 520), makeLoop(v3, 1040)];
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
   }, [v1, v2, v3]);
 
-  const dot = Math.max(3, size * 0.1);
-  const travel = size * 0.34;
+  const dot = Math.max(2.5, size * 0.09);
+  const travel = size * 0.3;
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       {[
-        { v: v1, left: size * 0.2 },
+        { v: v1, left: size * 0.22 },
         { v: v2, left: size * 0.42 },
-        { v: v3, left: size * 0.62 },
+        { v: v3, left: size * 0.6 },
       ].map((item, idx) => (
         <Animated.View
           key={idx}
@@ -611,12 +666,10 @@ function PodBubbles({ size }: { size: number }) {
             width: dot,
             height: dot,
             borderRadius: dot / 2,
-            backgroundColor: 'rgba(255,255,255,0.85)',
-            opacity: item.v.interpolate({ inputRange: [0, 1], outputRange: [0, 0.95] }),
+            backgroundColor: 'rgba(255,255,255,0.82)',
+            opacity: item.v.interpolate({ inputRange: [0, 1], outputRange: [0, 0.9] }),
             transform: [
-              {
-                translateY: item.v.interpolate({ inputRange: [0, 1], outputRange: [0, -travel] }),
-              },
+              { translateY: item.v.interpolate({ inputRange: [0, 1], outputRange: [0, -travel] }) },
             ],
           }}
         />
@@ -636,62 +689,62 @@ export function MachinePod({
 }) {
   const theme = POD_THEME[status];
   const drum = size * 0.62;
-  const radius = size * 0.24;
+  const radius = size * 0.2;
 
   return (
     <View
       style={{
         width: size,
-        height: size * 1.12,
+        height: size * 1.1,
         borderRadius: radius,
-        backgroundColor: '#FFFFFF',
-        borderWidth: 2,
+        backgroundColor: '#FCFCFA',
+        borderWidth: 1,
         borderColor: theme.border,
-        paddingTop: size * 0.14,
-        paddingBottom: size * 0.1,
+        paddingTop: size * 0.12,
+        paddingBottom: size * 0.08,
         alignItems: 'center',
         justifyContent: 'space-between',
-        shadowColor: '#0E3528',
-        shadowOffset: { width: 0, height: 3 },
+        shadowColor: '#0B2A20',
+        shadowOffset: { width: 0, height: Math.max(2, size * 0.045) },
         shadowOpacity: 0.13,
-        shadowRadius: 6,
+        shadowRadius: size * 0.11,
         elevation: 3,
       }}
     >
-      {/* Top control strip */}
+      {/* Control strip */}
       <View
         style={{
           position: 'absolute',
-          top: size * 0.05,
-          left: size * 0.14,
-          right: size * 0.14,
+          top: size * 0.055,
+          left: size * 0.13,
+          right: size * 0.13,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          height: Math.max(4, size * 0.08),
+          height: Math.max(4, size * 0.075),
         }}
       >
         <View
           style={{
-            width: Math.max(4, size * 0.08),
-            height: Math.max(4, size * 0.08),
+            width: Math.max(4, size * 0.075),
+            height: Math.max(4, size * 0.075),
             borderRadius: size * 0.04,
             backgroundColor: theme.led,
           }}
         />
         <View
           style={{
-            width: size * 0.2,
-            height: Math.max(3, size * 0.055),
-            borderRadius: 3,
-            backgroundColor: '#DDE6DF',
+            width: size * 0.22,
+            height: Math.max(2.5, size * 0.045),
+            borderRadius: 2,
+            backgroundColor: '#DCE3DE',
           }}
         />
         <View
           style={{
-            width: Math.max(4, size * 0.08),
-            height: Math.max(4, size * 0.08),
-            borderRadius: size * 0.04,
+            width: Math.max(4, size * 0.06),
+            height: Math.max(4, size * 0.06),
+            borderRadius: size * 0.03,
             backgroundColor: theme.soft,
             borderWidth: 1,
             borderColor: theme.border,
@@ -705,7 +758,7 @@ export function MachinePod({
           width: drum,
           height: drum,
           borderRadius: drum / 2,
-          borderWidth: Math.max(2, size * 0.055),
+          borderWidth: Math.max(2.5, size * 0.05),
           borderColor: theme.ring,
           backgroundColor: theme.glass,
           alignItems: 'center',
@@ -719,57 +772,51 @@ export function MachinePod({
             width: drum * 0.66,
             height: drum * 0.66,
             borderRadius: drum * 0.33,
-            borderWidth: Math.max(1.5, size * 0.03),
-            borderColor: 'rgba(255,255,255,0.9)',
-            backgroundColor: showDoorGlow ? 'rgba(255,255,255,0.55)' : 'transparent',
+            borderWidth: Math.max(1, size * 0.022),
+            borderColor: 'rgba(255,255,255,0.72)',
+            backgroundColor: showDoorGlow ? 'rgba(255,255,255,0.4)' : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
           {status === 'available' && (
-            <Text style={{ fontSize: size * 0.22, lineHeight: size * 0.28 }}>✨</Text>
+            <NestIcon name={Icons.check} size={Math.max(10, size * 0.2)} color={theme.icon} />
           )}
           {status === 'maintenance' && (
-            <Text style={{ fontSize: size * 0.2, lineHeight: size * 0.26 }}>🔧</Text>
+            <NestIcon name={Icons.wrench} size={Math.max(9, size * 0.18)} color={theme.icon} />
           )}
           {status === 'occupied' && <PodBubbles size={drum * 0.8} />}
         </View>
-        {/* Door highlight */}
+        {/* Glass highlight */}
         <View
           style={{
             position: 'absolute',
-            top: drum * 0.12,
-            left: drum * 0.18,
-            width: drum * 0.16,
-            height: drum * 0.08,
-            borderRadius: drum * 0.08,
-            backgroundColor: 'rgba(255,255,255,0.75)',
-            transform: [{ rotate: '-30deg' }],
+            top: drum * 0.13,
+            left: drum * 0.19,
+            width: drum * 0.18,
+            height: drum * 0.07,
+            borderRadius: drum * 0.07,
+            backgroundColor: 'rgba(255,255,255,0.68)',
+            transform: [{ rotate: '-28deg' }],
           }}
         />
       </View>
 
-      {/* Bottom strip */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: size * 0.08,
-        }}
-      >
+      {/* Base strip */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.07 }}>
         <View
           style={{
-            width: size * 0.14,
-            height: Math.max(3, size * 0.055),
+            width: size * 0.16,
+            height: Math.max(2.5, size * 0.045),
             borderRadius: 2,
-            backgroundColor: '#D8E2DB',
+            backgroundColor: '#D7DFDA',
           }}
         />
         <View
           style={{
-            width: Math.max(4, size * 0.075),
-            height: Math.max(4, size * 0.075),
-            borderRadius: size * 0.04,
+            width: Math.max(3.5, size * 0.065),
+            height: Math.max(3.5, size * 0.065),
+            borderRadius: size * 0.035,
             backgroundColor: theme.soft,
             borderWidth: 1,
             borderColor: theme.border,
@@ -804,7 +851,7 @@ export function machinePodMeta(machine: Machine): string {
 }
 
 /**
- * Full machine pod card used on Home and Laundry Room grids.
+ * Full machine pod card used on laundry-room grids.
  * Handles any inventory size (2-column wrap).
  */
 export function MachinePodCard({
@@ -819,7 +866,7 @@ export function MachinePodCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const status = machinePodStatus(machine);
-  const podSize = compact ? 48 : 58;
+  const podSize = compact ? 46 : 56;
   const title = machine.code || machine.slotId || machine.label;
   const meta = machinePodMeta(machine);
 
@@ -827,7 +874,7 @@ export function MachinePodCard({
     <PressableScale
       onPress={onPress}
       accessibilityLabel={`${machine.label}, ${meta}`}
-      style={[styles.cardBase, card.wrap, style]}
+      style={[worldStyles.cardBase, card.wrap, style]}
     >
       <View style={card.top}>
         <View style={{ flex: 1, minWidth: 0 }}>
@@ -859,17 +906,15 @@ export function MachinePodCard({
         <MachinePod status={status} size={podSize} />
       </View>
 
-      <View style={card.metaRow}>
-        <Text style={card.meta} numberOfLines={1}>
-          {machine.status === 'occupied' ? meta : machine.location || 'Laundry room'}
-        </Text>
-      </View>
+      <Text style={card.meta} numberOfLines={1}>
+        {machine.status === 'occupied' ? meta : machine.location || 'Laundry room'}
+      </Text>
       <View
         style={[
           card.stripe,
           {
             backgroundColor:
-              status === 'available' ? '#3BC48A' : status === 'occupied' ? W.coral : '#B7C2BC',
+              status === 'available' ? '#2B8A60' : status === 'occupied' ? W.coral : '#A8B3AD',
           },
         ]}
       />
@@ -879,7 +924,7 @@ export function MachinePodCard({
 
 const card = StyleSheet.create({
   wrap: {
-    padding: 12,
+    padding: 13,
     overflow: 'hidden',
   },
   top: {
@@ -888,21 +933,14 @@ const card = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 6,
   },
-  code: { fontSize: 13, fontWeight: '800', color: W.ink, letterSpacing: -0.1 },
-  name: { fontSize: 10, color: W.faint, fontWeight: '600', marginTop: 1 },
-  podWrap: { alignItems: 'center', paddingVertical: 10 },
-  metaRow: { alignItems: 'center' },
-  meta: { fontSize: 10, color: W.muted, fontWeight: '600', textAlign: 'center' },
-  stripe: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 4,
-  },
+  code: { fontSize: 14, fontWeight: '800', color: W.ink, letterSpacing: -0.2 },
+  name: { fontSize: 10, color: W.faint, fontWeight: '600', marginTop: 2 },
+  podWrap: { alignItems: 'center', paddingVertical: 12 },
+  meta: { fontSize: 10.5, color: W.muted, fontWeight: '600', textAlign: 'center' },
+  stripe: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
 });
 
-// ─── Cozy illustrated room stage ──────────────────────────────────────────────
+// ─── Architectural laundry room stage ─────────────────────────────────────────
 
 export function CozyRoomStage({
   machines,
@@ -930,48 +968,43 @@ export function CozyRoomStage({
 
   return (
     <View style={[scene.wrap, style]}>
-      {/* Room backdrop */}
+      {/* Room architecture */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <View style={scene.wallStripe} />
+        <View style={scene.wall} />
+        <View style={scene.wainscot} />
+        <View style={scene.molding} />
+
+        {/* Slim window */}
         <View style={scene.window}>
-          <View style={scene.windowRow}>
-            <View style={scene.windowPane} />
-            <View style={scene.windowPane} />
-          </View>
-          <View style={scene.windowRow}>
-            <View style={scene.windowPane} />
-            <View style={scene.windowPane} />
-          </View>
+          <View style={scene.windowPane} />
+          <View style={scene.windowBarV} />
+          <View style={scene.windowBarH} />
         </View>
-        <View style={scene.curtainLeft} />
-        <View style={scene.curtainRight} />
 
+        {/* Pendant light */}
+        <View style={scene.lampCord} />
+        <View style={scene.lampShade} />
+        <View style={scene.lampGlow} />
+
+        {/* Folded towels shelf */}
         <View style={scene.shelf}>
-          <Text style={scene.shelfItem}>🪴</Text>
-          <Text style={scene.shelfItem}>🧴</Text>
-          <Text style={scene.shelfItem}>🧼</Text>
-          <View style={scene.shelfBoard} />
-        </View>
-
-        <View style={scene.lightsRow}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={scene.lightBulb} />
-          ))}
+          <View style={scene.towelStack}>
+            <View style={[scene.towel, { backgroundColor: W.sage }]} />
+            <View style={[scene.towel, { backgroundColor: W.peach }]} />
+            <View style={[scene.towel, { backgroundColor: W.mint }]} />
+          </View>
+          <View style={scene.shelfLine} />
         </View>
 
         <View style={scene.floor} />
         <View style={scene.rug} />
       </View>
 
-      <FloatingBubbles count={5} tone="light" />
-
       {machines.length === 0 ? (
-        <PressableScale
-          onPress={onEmptyPress}
-          style={scene.empty}
-          accessibilityLabel={emptyTitle}
-        >
-          <Text style={scene.emptyEmoji}>🫧</Text>
+        <PressableScale onPress={onEmptyPress} style={scene.empty} accessibilityLabel={emptyTitle}>
+          <View style={scene.emptyIcon}>
+            <NestIcon name={Icons.washer} size={24} color={W.forest} />
+          </View>
           <Text style={scene.emptyTitle}>{emptyTitle}</Text>
           {emptyBody ? <Text style={scene.emptyBody}>{emptyBody}</Text> : null}
           {onEmptyPress && emptyActionLabel ? (
@@ -1001,24 +1034,26 @@ export function CozyRoomStage({
                 accessibilityLabel={`${machine.label}, ${statusLabel}`}
               >
                 <View style={scene.podShadow} />
-                <MachinePod status={status} size={50} />
-                <Text style={scene.podCode} numberOfLines={1}>
-                  {code}
-                </Text>
-                <Text
-                  style={[
-                    scene.podStatus,
-                    {
-                      color:
-                        status === 'available'
-                          ? '#1B6B4A'
-                          : status === 'occupied'
-                            ? '#9C4530'
-                            : W.muted,
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
+                <MachinePod status={status} size={48} />
+                <View style={scene.podLabelRow}>
+                  <View
+                    style={[
+                      scene.podDot,
+                      {
+                        backgroundColor:
+                          status === 'available'
+                            ? '#2B8A60'
+                            : status === 'occupied'
+                              ? W.coral
+                              : '#93A29A',
+                      },
+                    ]}
+                  />
+                  <Text style={scene.podCode} numberOfLines={1}>
+                    {code}
+                  </Text>
+                </View>
+                <Text style={scene.podStatus} numberOfLines={1}>
                   {statusLabel}
                 </Text>
               </PressableScale>
@@ -1043,186 +1078,168 @@ export function CozyRoomStage({
 
 const scene = StyleSheet.create({
   wrap: {
-    backgroundColor: W.wall,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: '#EADCC5',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#DDD2C0',
     overflow: 'hidden',
-    minHeight: 178,
+    minHeight: 198,
+    backgroundColor: W.wall,
   },
-  wallStripe: {
+  wall: { ...StyleSheet.absoluteFill, backgroundColor: W.wall },
+  wallShade: { position: 'absolute', left: 0, right: 0, top: 0, height: 132, backgroundColor: 'rgba(255,255,255,0.18)' },
+  wainscot: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 0,
-    height: 120,
-    backgroundColor: 'rgba(255,255,255,0.28)',
+    bottom: 46,
+    height: 74,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  molding: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 120,
+    height: 2,
+    backgroundColor: 'rgba(132,96,60,0.12)',
   },
   window: {
     position: 'absolute',
-    top: 14,
-    right: 16,
-    width: 58,
-    height: 50,
-    borderRadius: 9,
-    borderWidth: 4,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#BFE6F2',
-    padding: 2,
-    gap: 2,
-    shadowColor: '#0E3528',
+    top: 18,
+    right: 18,
+    width: 54,
+    height: 46,
+    borderRadius: 6,
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.88)',
+    backgroundColor: '#D5E8EC',
+    overflow: 'hidden',
+    shadowColor: '#84603C',
     shadowOpacity: 0.08,
     shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
+    shadowRadius: 5,
     elevation: 1,
   },
-  windowRow: { flex: 1, flexDirection: 'row', gap: 2 },
-  windowPane: { flex: 1, backgroundColor: '#D7F0F8', borderRadius: 3 },
-  curtainLeft: {
+  windowPane: { ...StyleSheet.absoluteFill, backgroundColor: '#DCEFF2' },
+  windowBarV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 3, marginLeft: -1.5, backgroundColor: 'rgba(255,255,255,0.9)' },
+  windowBarH: { position: 'absolute', left: 0, right: 0, top: '50%', height: 3, marginTop: -1.5, backgroundColor: 'rgba(255,255,255,0.9)' },
+  lampCord: { position: 'absolute', top: 0, left: 34, width: 1.5, height: 24, backgroundColor: 'rgba(23,36,30,0.25)' },
+  lampShade: {
     position: 'absolute',
-    top: 10,
-    right: 66,
-    width: 8,
-    height: 58,
-    borderRadius: 4,
-    backgroundColor: W.peach,
-    opacity: 0.75,
-  },
-  curtainRight: {
-    position: 'absolute',
-    top: 10,
-    right: 8,
-    width: 8,
-    height: 58,
-    borderRadius: 4,
-    backgroundColor: W.peach,
-    opacity: 0.75,
-  },
-  shelf: {
-    position: 'absolute',
-    top: 16,
-    left: 14,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-    paddingBottom: 4,
-    paddingHorizontal: 5,
-  },
-  shelfItem: { fontSize: 17, lineHeight: 21 },
-  shelfBoard: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: W.wood,
-  },
-  lightsRow: {
-    position: 'absolute',
-    top: 6,
-    left: 92,
-    right: 86,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  lightBulb: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
+    top: 22,
+    left: 25,
+    width: 20,
+    height: 12,
+    borderBottomLeftRadius: 10,
+    borderBottomRightRadius: 10,
     backgroundColor: W.gold,
-    shadowColor: W.gold,
-    shadowOpacity: 0.8,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 2,
+    opacity: 0.9,
   },
+  lampGlow: {
+    position: 'absolute',
+    top: 32,
+    left: 20,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(216,168,78,0.1)',
+  },
+  shelf: { position: 'absolute', top: 46, left: 20, width: 48, alignItems: 'center' },
+  towelStack: { gap: 3, alignItems: 'center', marginBottom: 3 },
+  towel: { width: 34, height: 5, borderRadius: 2.5 },
+  shelfLine: { width: 46, height: 3, borderRadius: 1.5, backgroundColor: 'rgba(132,96,60,0.42)' },
   floor: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: 40,
+    height: 48,
     backgroundColor: W.floor,
-    borderTopWidth: 1.5,
-    borderTopColor: '#D7C0A0',
+    borderTopWidth: 1,
+    borderTopColor: '#CFC0AC',
   },
   rug: {
     position: 'absolute',
-    bottom: 8,
-    left: '22%',
-    right: '22%',
-    height: 24,
-    borderRadius: 12,
+    bottom: 6,
+    left: '16%',
+    right: '16%',
+    height: 28,
+    borderRadius: 14,
     backgroundColor: W.rug,
-    opacity: 0.7,
-    borderWidth: 1.5,
-    borderColor: '#E4AE9A',
-    borderStyle: 'dashed',
+    opacity: 0.5,
+    borderWidth: 1,
+    borderColor: 'rgba(184,111,85,0.35)',
   },
   podsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
     gap: 10,
-    paddingTop: 62,
-    paddingBottom: 30,
-    paddingHorizontal: 10,
-    minHeight: 178,
+    paddingTop: 82,
+    paddingBottom: 22,
+    paddingHorizontal: 12,
+    minHeight: 198,
   },
-  podItem: { width: 62, alignItems: 'center' },
+  podItem: { width: 58, alignItems: 'center' },
   podShadow: {
     position: 'absolute',
-    bottom: 22,
-    width: 44,
-    height: 10,
-    borderRadius: 22,
-    backgroundColor: 'rgba(14,53,40,0.13)',
+    bottom: 28,
+    width: 42,
+    height: 8,
+    borderRadius: 20,
+    backgroundColor: 'rgba(11,42,32,0.12)',
   },
-  podCode: {
-    marginTop: 5,
-    fontSize: 10.5,
-    fontWeight: '900',
-    color: W.ink,
-    letterSpacing: -0.1,
-  },
-  podStatus: { fontSize: 9, fontWeight: '800', marginTop: 1 },
+  podLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 5 },
+  podDot: { width: 4.5, height: 4.5, borderRadius: 2.25 },
+  podCode: { fontSize: 10.5, fontWeight: '800', color: W.ink, letterSpacing: -0.1 },
+  podStatus: { fontSize: 9, fontWeight: '700', color: W.muted, marginTop: 1 },
   moreTile: {
-    width: 56,
-    height: 62,
+    width: 54,
+    height: 59,
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#BFA98B',
-    backgroundColor: 'rgba(255,255,255,0.55)',
+    borderColor: 'rgba(18,61,48,0.32)',
+    backgroundColor: 'rgba(255,255,255,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 25,
   },
-  moreCount: { fontSize: 16, fontWeight: '900', color: W.forest },
-  moreLabel: { fontSize: 9, fontWeight: '700', color: W.muted },
+  moreCount: { fontSize: 15, fontWeight: '900', color: W.forest },
+  moreLabel: { fontSize: 8.5, fontWeight: '700', color: W.muted },
   empty: {
-    minHeight: 178,
+    minHeight: 198,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 40,
+    paddingTop: 26,
     paddingBottom: 22,
-    paddingHorizontal: 22,
-    gap: 4,
+    paddingHorizontal: 24,
+    gap: 5,
   },
-  emptyEmoji: { fontSize: 28 },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderWidth: 1,
+    borderColor: 'rgba(18,61,48,0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
   emptyTitle: { fontSize: 14, fontWeight: '800', color: W.ink, textAlign: 'center' },
   emptyBody: {
-    fontSize: 11,
+    fontSize: 11.5,
     color: W.muted,
     textAlign: 'center',
-    lineHeight: 16,
-    maxWidth: 240,
+    lineHeight: 17,
+    maxWidth: 250,
   },
   emptyAction: {
     marginTop: 8,
     backgroundColor: W.forest,
-    borderRadius: 12,
+    borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
@@ -1232,17 +1249,39 @@ const scene = StyleSheet.create({
 // ─── Quest / stat / badge cards ───────────────────────────────────────────────
 
 const QUEST_TONES = {
-  mint: { soft: W.mintSoft, accent: W.forest, border: '#CDE8DA' },
-  gold: { soft: W.goldSoft, accent: '#8A6312', border: '#F0DEAE' },
-  sky: { soft: W.skySoft, accent: '#2A7090', border: '#CBE3EC' },
-  lavender: { soft: W.lavenderSoft, accent: '#5F4FB0', border: '#DDD5F5' },
-  coral: { soft: W.coralSoft, accent: '#9C4530', border: '#F1D2C8' },
+  mint: { soft: W.mintSoft, accent: W.forest, border: '#D2E6DA', icon: '#175E40' },
+  gold: { soft: W.goldSoft, accent: '#7A5A14', border: '#EEDFBE', icon: '#8A6519' },
+  sky: { soft: W.skySoft, accent: '#26677B', border: '#CFE3EA', icon: '#26677B' },
+  lavender: { soft: W.lavenderSoft, accent: '#5B4CA5', border: '#DFD8F4', icon: '#5B4CA5' },
+  coral: { soft: W.coralSoft, accent: '#95412C', border: '#EED3C9', icon: '#95412C' },
 } as const;
 
 export type QuestTone = keyof typeof QUEST_TONES;
 
+function TileGlyph({
+  emoji,
+  icon,
+  color,
+  size = 38,
+}: {
+  emoji?: string;
+  icon?: SymbolName;
+  color: string;
+  size?: number;
+}) {
+  if (icon) {
+    return (
+      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+        <NestIcon name={icon} size={Math.round(size * 0.48)} color={color} />
+      </View>
+    );
+  }
+  return <Text style={{ fontSize: size * 0.48, lineHeight: size * 0.6 }}>{emoji}</Text>;
+}
+
 export function QuestCard({
   emoji,
+  icon,
   title,
   body,
   meta,
@@ -1252,7 +1291,8 @@ export function QuestCard({
   onPress,
   style,
 }: {
-  emoji: string;
+  emoji?: string;
+  icon?: SymbolName;
   title: string;
   body?: string;
   meta?: string;
@@ -1266,19 +1306,15 @@ export function QuestCard({
   return (
     <PressableScale
       onPress={onPress}
-      style={[
-        quest.card,
-        { backgroundColor: theme.soft, borderColor: theme.border },
-        style,
-      ]}
+      style={[quest.card, style]}
       accessibilityLabel={`${title}${body ? `, ${body}` : ''}`}
     >
       <View style={quest.topRow}>
-        <View style={[quest.emojiWrap, { backgroundColor: 'rgba(255,255,255,0.72)' }]}>
-          <Text style={quest.emoji}>{emoji}</Text>
+        <View style={[quest.iconWrap, { backgroundColor: theme.soft }]}>
+          <TileGlyph emoji={emoji} icon={icon} color={theme.icon} size={36} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[quest.title, { color: theme.accent }]} numberOfLines={1}>
+          <Text style={quest.title} numberOfLines={1}>
             {title}
           </Text>
           {body ? (
@@ -1292,16 +1328,18 @@ export function QuestCard({
             <NestIcon name={Icons.check} size={11} color="#FFFFFF" />
           </View>
         ) : meta ? (
-          <Text style={[quest.meta, { color: theme.accent }]}>{meta}</Text>
+          <View style={[quest.metaChip, { backgroundColor: theme.soft }]}>
+            <Text style={[quest.meta, { color: theme.accent }]}>{meta}</Text>
+          </View>
         ) : null}
       </View>
       {typeof progress === 'number' ? (
         <ProgressBar
           progress={progress}
           color={theme.accent}
-          trackColor="rgba(255,255,255,0.78)"
-          height={6}
-          style={{ marginTop: 10 }}
+          trackColor={W.bgDeep}
+          height={5}
+          style={{ marginTop: 12 }}
         />
       ) : null}
     </PressableScale>
@@ -1310,23 +1348,25 @@ export function QuestCard({
 
 const quest = StyleSheet.create({
   card: {
+    backgroundColor: W.surface,
     borderRadius: 18,
     borderWidth: 1,
-    padding: 12,
+    borderColor: W.border,
+    padding: 13,
     marginBottom: 10,
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  emojiWrap: {
-    width: 36,
-    height: 36,
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 11 },
+  iconWrap: {
+    width: 40,
+    height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 18 },
-  title: { fontSize: 13, fontWeight: '800', letterSpacing: -0.1 },
-  body: { fontSize: 11, color: W.muted, lineHeight: 15, marginTop: 2, fontWeight: '500' },
-  meta: { fontSize: 11, fontWeight: '800' },
+  title: { fontSize: 13.5, fontWeight: '800', color: W.ink, letterSpacing: -0.1 },
+  body: { fontSize: 11.5, color: W.muted, lineHeight: 16, marginTop: 2, fontWeight: '500' },
+  metaChip: { borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 },
+  meta: { fontSize: 10, fontWeight: '900', letterSpacing: 0.4 },
   doneBadge: {
     width: 22,
     height: 22,
@@ -1338,6 +1378,7 @@ const quest = StyleSheet.create({
 
 export function StatTile({
   emoji,
+  icon,
   label,
   value,
   sub,
@@ -1346,6 +1387,7 @@ export function StatTile({
   style,
 }: {
   emoji?: string;
+  icon?: SymbolName;
   label: string;
   value: string | number;
   sub?: string;
@@ -1360,18 +1402,16 @@ export function StatTile({
       style={[stat.card, style]}
       accessibilityLabel={`${label}: ${value}${sub ? `, ${sub}` : ''}`}
     >
-      <View style={stat.topRow}>
-        {emoji ? (
-          <View style={[stat.emojiWrap, { backgroundColor: theme.soft }]}>
-            <Text style={stat.emoji}>{emoji}</Text>
-          </View>
-        ) : null}
-        <Text style={[stat.value, { color: theme.accent }]} numberOfLines={1}>
-          {value}
+      <View style={stat.labelRow}>
+        <View style={[stat.iconWrap, { backgroundColor: theme.soft }]}>
+          <TileGlyph emoji={emoji} icon={icon} color={theme.icon} size={22} />
+        </View>
+        <Text style={stat.label} numberOfLines={2}>
+          {label}
         </Text>
       </View>
-      <Text style={stat.label} numberOfLines={2}>
-        {label}
+      <Text style={[stat.value, { color: theme.accent }]} numberOfLines={1}>
+        {value}
       </Text>
       {sub ? (
         <Text style={stat.sub} numberOfLines={1}>
@@ -1391,25 +1431,27 @@ const stat = StyleSheet.create({
     borderWidth: 1,
     borderColor: W.border,
     padding: 12,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  emojiWrap: {
-    width: 26,
-    height: 26,
-    borderRadius: 9,
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, minHeight: 24 },
+  iconWrap: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 13 },
-  value: { fontSize: 23, fontWeight: '900', letterSpacing: -0.7 },
-  label: { fontSize: 10.5, color: W.muted, fontWeight: '700', lineHeight: 14 },
+  label: { flex: 1, fontSize: 10, color: W.muted, fontWeight: '700', lineHeight: 13 },
+  value: { fontSize: 26, fontWeight: '900', letterSpacing: -0.9, lineHeight: 30 },
   sub: { fontSize: 9.5, color: W.faint, fontWeight: '600', marginTop: 3 },
 });
+
+const BADGE_ICONS: Record<string, SymbolName> = {
+  'first-splash': Icons.droplet,
+  'bubble-buddy': Icons.sparkles,
+  'spin-star': Icons.refresh,
+  'laundry-pro': Icons.washer,
+  'nest-legend': Icons.leaf,
+};
 
 export function BadgeShelf({
   badges,
@@ -1430,19 +1472,23 @@ export function BadgeShelf({
               badgeShelf.medal,
               compact && badgeShelf.medalCompact,
               badge.unlocked
-                ? { backgroundColor: W.goldSoft, borderColor: W.gold }
-                : { backgroundColor: W.bgDeep, borderColor: W.border },
+                ? { backgroundColor: W.forest, borderColor: W.forest }
+                : { backgroundColor: W.bg, borderColor: W.border },
             ]}
           >
-            <Text
-              style={[
-                badgeShelf.emoji,
-                compact && { fontSize: 19 },
-                !badge.unlocked && { opacity: 0.45 },
-              ]}
-            >
-              {badge.unlocked ? badge.emoji : '🔒'}
-            </Text>
+            {badge.unlocked ? (
+              <NestIcon
+                name={BADGE_ICONS[badge.id] ?? Icons.sparkles}
+                size={compact ? 16 : 19}
+                color={W.mint}
+              />
+            ) : (
+              <NestIcon
+                name={Icons.lock}
+                size={compact ? 14 : 16}
+                color={W.faint}
+              />
+            )}
           </View>
           <Text style={badgeShelf.title} numberOfLines={1}>
             {badge.title}
@@ -1465,19 +1511,19 @@ const badgeShelf = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 12,
   },
-  item: { alignItems: 'center', gap: 4 },
+  item: { alignItems: 'center', gap: 5 },
   itemCompact: { width: '18%' },
   itemWide: { width: '30%' },
   medal: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    borderWidth: 2,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  medalCompact: { width: 44, height: 44, borderRadius: 22 },
-  emoji: { fontSize: 25 },
+  medalCompact: { width: 42, height: 42, borderRadius: 21 },
+  emoji: { fontSize: 23 },
   title: { fontSize: 10, fontWeight: '800', color: W.ink, textAlign: 'center' },
   sub: { fontSize: 9, color: W.faint, fontWeight: '600', textAlign: 'center' },
 });
@@ -1502,20 +1548,29 @@ export function LevelCard({
   const isDark = variant === 'dark';
   const isGold = variant === 'gold';
   const textColor = isDark ? '#FFFFFF' : W.ink;
-  const subColor = isDark ? 'rgba(255,255,255,0.7)' : W.muted;
-  const trackColor = isDark ? 'rgba(255,255,255,0.2)' : isGold ? 'rgba(138,99,18,0.18)' : 'rgba(23,77,58,0.12)';
-  const fillColor = isDark ? W.mint : isGold ? '#C9952B' : W.forest;
+  const subColor = isDark ? 'rgba(255,255,255,0.62)' : W.muted;
+  const trackColor = isDark
+    ? 'rgba(255,255,255,0.16)'
+    : isGold
+      ? 'rgba(122,90,20,0.16)'
+      : 'rgba(18,61,48,0.10)';
+  const fillColor = isDark ? W.mint : isGold ? '#B48427' : W.forest;
 
   return (
     <View
       style={[
         lvl.card,
-        isDark && { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.18)' },
-        isGold && { backgroundColor: W.goldSoft, borderColor: '#F1DFAE' },
+        isDark && { backgroundColor: 'rgba(255,255,255,0.07)', borderColor: 'rgba(255,255,255,0.14)' },
+        isGold && { backgroundColor: W.goldSoft, borderColor: '#EEDFBE' },
       ]}
     >
-      <View style={lvl.badge}>
-        <Text style={lvl.badgeNum}>{level}</Text>
+      <View
+        style={[
+          lvl.badge,
+          isDark && { backgroundColor: W.mint, borderColor: 'rgba(255,255,255,0.35)' },
+        ]}
+      >
+        <Text style={[lvl.badgeNum, isDark && { color: W.forestDeep }]}>{level}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <View style={lvl.titleRow}>
@@ -1530,13 +1585,13 @@ export function LevelCard({
           progress={progress}
           color={fillColor}
           trackColor={trackColor}
-          height={7}
-          style={{ marginTop: 7 }}
+          height={6}
+          style={{ marginTop: 9 }}
         />
         <Text style={[lvl.hint, { color: subColor }]}>
           {toNext === null
-            ? 'Top tier unlocked — legendary laundry energy!'
-            : `${toNext} more ${toNext === 1 ? 'wash' : 'washes'} to level up`}
+            ? 'Highest tier reached — thanks for keeping it tidy.'
+            : `Level ${level} · ${toNext} more ${toNext === 1 ? 'wash' : 'washes'} to next tier`}
         </Text>
       </View>
     </View>
@@ -1550,30 +1605,25 @@ const lvl = StyleSheet.create({
     gap: 12,
     backgroundColor: W.surface,
     borderRadius: 18,
-    padding: 12,
+    padding: 13,
     borderWidth: 1,
     borderColor: W.border,
   },
   badge: {
     width: 42,
     height: 42,
-    borderRadius: 21,
-    backgroundColor: W.gold,
+    borderRadius: 12,
+    backgroundColor: W.forest,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    shadowColor: '#8A6312',
-    shadowOpacity: 0.3,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: W.forest,
   },
-  badgeNum: { fontSize: 17, fontWeight: '900', color: '#5B3E07' },
+  badgeNum: { fontSize: 17, fontWeight: '900', color: W.mint },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontSize: 13, fontWeight: '800', flexShrink: 1 },
+  title: { fontSize: 13.5, fontWeight: '800', flexShrink: 1 },
   count: { fontSize: 11, fontWeight: '700' },
-  hint: { fontSize: 10, marginTop: 5, fontWeight: '500' },
+  hint: { fontSize: 10, marginTop: 6, fontWeight: '500' },
 });
 
 // ─── Section header ───────────────────────────────────────────────────────────
@@ -1595,7 +1645,7 @@ export function SectionHeader({
     <View style={sec.wrap}>
       <View style={{ flex: 1 }}>
         {label ? (
-          <Text style={[sec.label, dark && { color: 'rgba(255,255,255,0.6)' }]}>{label}</Text>
+          <Text style={[sec.label, dark && { color: 'rgba(255,255,255,0.55)' }]}>{label}</Text>
         ) : null}
         <Text style={[sec.title, dark && { color: '#FFFFFF' }]}>{title}</Text>
       </View>
@@ -1614,18 +1664,18 @@ const sec = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    marginBottom: 10,
-    marginTop: 4,
+    marginBottom: 11,
+    marginTop: 6,
     gap: 8,
   },
   label: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '800',
     color: W.faint,
-    letterSpacing: 1.4,
-    marginBottom: 2,
+    letterSpacing: 1.5,
+    marginBottom: 3,
   },
-  title: { fontSize: 17, fontWeight: '800', color: W.ink, letterSpacing: -0.2 },
+  title: { fontSize: 18, fontWeight: '800', color: W.ink, letterSpacing: -0.45 },
   action: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingBottom: 2 },
   actionText: { fontSize: 12, fontWeight: '700', color: W.forest },
 });
@@ -1638,10 +1688,10 @@ export const worldStyles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    shadowColor: '#0B2A20',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
     elevation: 2,
   },
   safe: {
@@ -1654,26 +1704,26 @@ export const worldStyles = StyleSheet.create({
   },
   primaryBtn: {
     backgroundColor: W.forest,
-    borderRadius: 16,
-    paddingVertical: 16,
+    borderRadius: 14,
+    paddingVertical: 15,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: W.forest,
+    shadowColor: W.forestDeep,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.2,
     shadowRadius: 10,
-    elevation: 4,
+    elevation: 3,
   },
   primaryBtnText: {
-    fontSize: 15,
+    fontSize: 14.5,
     fontWeight: '800',
     color: '#FFFFFF',
     letterSpacing: 0.1,
   },
   secondaryBtn: {
     backgroundColor: W.mintSoft,
-    borderRadius: 16,
+    borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -1685,7 +1735,9 @@ export const worldStyles = StyleSheet.create({
 export function DemoBanner({ text, style }: { text: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[demo.wrap, style]}>
-      <Text style={demo.tag}>DEMO</Text>
+      <View style={demo.tag}>
+        <Text style={demo.tagText}>DEMO</Text>
+      </View>
       <Text style={demo.text}>{text}</Text>
     </View>
   );
@@ -1695,32 +1747,30 @@ const demo = StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
+    gap: 9,
     backgroundColor: W.goldSoft,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#F0DEAE',
+    borderColor: '#EEDFBE',
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   tag: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: '#7A560B',
-    letterSpacing: 1,
     backgroundColor: W.gold,
     paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    overflow: 'hidden',
+    paddingVertical: 2.5,
+    borderRadius: 5,
+    marginTop: 1,
   },
-  text: { flex: 1, fontSize: 11, color: '#6B4C0E', lineHeight: 16, fontWeight: '500' },
+  tagText: { fontSize: 8.5, fontWeight: '900', color: '#4E3708', letterSpacing: 0.8 },
+  text: { flex: 1, fontSize: 11.5, color: '#684B12', lineHeight: 16.5, fontWeight: '500' },
 });
 
 // ─── Empty / loading / error state card ───────────────────────────────────────
 
 export function StateCard({
   emoji,
+  icon,
   title,
   body,
   actionLabel,
@@ -1729,6 +1779,7 @@ export function StateCard({
   onSecondary,
 }: {
   emoji?: string;
+  icon?: SymbolName;
   title: string;
   body?: string;
   actionLabel?: string;
@@ -1738,7 +1789,15 @@ export function StateCard({
 }) {
   return (
     <View style={styles.stateCard}>
-      {emoji ? <Text style={styles.stateEmoji}>{emoji}</Text> : null}
+      {icon || emoji ? (
+        <View style={styles.stateIconWrap}>
+          {icon ? (
+            <NestIcon name={icon} size={24} color={W.forest} />
+          ) : (
+            <Text style={styles.stateEmoji}>{emoji}</Text>
+          )}
+        </View>
+      ) : null}
       <Text style={styles.stateTitle}>{title}</Text>
       {body ? <Text style={styles.stateBody}>{body}</Text> : null}
       {actionLabel && onAction ? (
@@ -1772,28 +1831,38 @@ export const worldShared = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  cardBase: worldStyles.cardBase,
   stateCard: {
     width: '100%',
+    maxWidth: 420,
     backgroundColor: W.surface,
     borderRadius: 24,
-    padding: 24,
+    padding: 26,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
+    shadowColor: '#0B2A20',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
     elevation: 3,
   },
-  stateEmoji: { fontSize: 42, marginBottom: 10 },
+  stateIconWrap: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: W.sageSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  stateEmoji: { fontSize: 28 },
   stateTitle: {
     fontSize: 19,
     fontWeight: '800',
     color: W.ink,
     textAlign: 'center',
     marginBottom: 6,
+    letterSpacing: -0.3,
   },
   stateBody: {
     fontSize: 13,
@@ -1801,9 +1870,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
   },
-  stateBtn: { alignSelf: 'stretch', marginTop: 16 },
+  stateBtn: { alignSelf: 'stretch', marginTop: 18 },
   stateSecondary: { marginTop: 12, paddingVertical: 6, paddingHorizontal: 12 },
   stateSecondaryText: { fontSize: 13, fontWeight: '700', color: W.forest },
 });
-
-

@@ -1,6 +1,6 @@
 # Nest Development Status & Technical Handoff
 
-**Last Updated:** January 2, 2027 (Phase 6 — Owner Console + Cozy Gamified World)  
+**Last Updated:** January 2, 2027 (Phase 6 — Full App Visual Redesign)  
 **Stack:** Expo SDK ~58.1.5 · React 19.3.0 · React Native 0.88.2 · Expo Router ~58.1.2 · TypeScript ~6.0.3 · Supabase (`@supabase/supabase-js`)  
 
 Nest is a shared-laundry management SaaS for PGs and hostels. This document is the source of truth for what is **server-backed**, what remains **demo-only**, and what still needs **manual device verification**.
@@ -20,7 +20,7 @@ Nest is a shared-laundry management SaaS for PGs and hostels. This document is t
 | Usage History + wash levels | **Server-backed** | Derived from completed `wash_sessions` for the active property. Nothing gamified is stored separately. Streaks, quests, and badges also recompute from server history. |
 | Drying spaces | **DEMO ONLY** | Static `DRYING_SPACES` array + simulated reservation alerts. Clearly labelled DEMO throughout the UI. |
 | Push notifications | **Not implemented** | UI states "Coming soon" / "not connected" honestly. |
-| Phase 5–6 Cozy Gamified "Nest Laundry World" UI | **Implemented** | Cozy illustrated room stage, animated machine pods/bubbles, XP levels, streaks, quests, badge shelf, and full owner console in the forest-green/cream/sage palette. |
+| Phase 5–6 "Nest, quietly considered" UI redesign | **Implemented** | Warm-paper/cream surfaces, light editorial headers, deep pine anchors, restrained status colors, thin borders, minimal shadows, icon-based UI, XP levels, streaks, quests, badge shelf, and management-only owner console. |
 | Live multi-device runtime verification | **Pending manual test** | Requires the user's Supabase project with all migrations applied and signed-in devices. |
 
 ---
@@ -95,14 +95,21 @@ Nest/
 
 ---
 
-## 4. Phase 5 — Nest Laundry World UI Overhaul
+## 4. Phase 6 — "Nest, quietly considered" Full App Redesign
 
 ### Visual system
-- `src/constants/theme.ts`: added the `NestWorld` palette (warm cream surfaces, deep forest headers, mint/sage status cues, coral for busy pods, gold rewards/DEMO chips). Legacy `NestColors` tokens remain mapped for compatibility, and no new dependencies were added.
-- `src/components/ui/NestWorld.tsx`: pure React Native primitives:
-  - `MachinePod` (animated drum bubbles for occupied machines; free/service states), `MachinePodCard`, `machinePodStatus`, `machinePodMeta`
-  - `WorldHeader`, `DecorativeBubbles`, `PressableScale`, `StatusPill`, `Badge`, `ProgressBar`, `LiveDot`, `LevelCard`, `SectionHeader`, `DemoBanner`, `StateCard`, `NestIcon`/`Icons` (expo-symbols), shared styles.
-- `src/components/ui/FormField.tsx`: restyled auth input + primary button on the Nest palette.
+- `src/constants/theme.ts`: refined `NestWorld` palette — warm paper/cream backgrounds (`#F4F0E7`), deep pine anchors (`#123D30`, `#0B2A20`), sage/mint status cues, restrained gold/coral/sky accents, ink/muted/faint text hierarchy, thin borders and compact radii.
+- `src/components/ui/NestWorld.tsx`: rewritten pure React Native primitives with no new dependencies:
+  - `BrandMark`, abstract arc `DecorativeBubbles`, `WorldHeader` with `light`/`dark` variants, `StateCard` with optional `icon`, `MachinePod`/`MachinePodCard`, `CozyRoomStage`, `QuestCard`, `StatTile`, `BadgeShelf` (icon-based badges), `LevelCard`, `SectionHeader`, `DemoBanner`, `PressableScale`, `StatusPill`, `Badge`, `ProgressBar`, `LiveDot`, `NestIcon`/`Icons` via `expo-symbols`.
+  - Removed heavy shadows, dark hero gradients, bubble gimmicks, and emoji UI in favour of icons and thin-bordered light cards.
+- `src/components/ui/FormField.tsx`: refined inputs and primary button (softer focus border, compact radius, no elevation).
+
+### Screens
+- **Resident Home, Laundry Room, Machine Detail, Active Session, Drying, Profile, History**: all moved to light editorial headers and warm-paper cards with pine accents, icon-based cycle/stage/settings rows, preserved real-time availability, photo hotspots, filters, timers, explicit "Mark as Complete", truthful gamification, and DEMO-only drying labels.
+- **Owner Console (`/owner`) — management only**: light dashboard hero/pulse card and icon metrics, plus restyled Residents & Invites, Machines (any inventory count), Wash Activity, and Owner Profile. Role guards, force-complete, invite/member controls, and machine-safety invariants unchanged.
+- **Auth + onboarding**: light branded login card with `BrandMark`, refined onboarding buttons, icon-based notifications/laundry illustrations; demo drying preview retained.
+- **Legacy Owner Tools / Manage Machines**: brought onto the light header/background treatment with emoji removed while preserving server-backed behavior.
+- **Tab chrome**: native and web resident/owner tab bars stripped of heavy shadows and emoji, active mint pill retained.
 
 ### Screens
 - **Home (`src/app/(tabs)/index.tsx`)**: forest hero with greeting, live sync indicator, machine pod preview, level card from real history, availability counters, active session card, quick actions (Laundry, My Session, History, Owner Tools or Drying with DEMO chip), pod-grid laundry preview, server-backed Recent Activity with monthly property wash label, footer disclaimer. Removed the misleading "Open 24/7" / unused scan-QR affordances; notification row honestly says not connected.
@@ -138,7 +145,7 @@ Default new-property inventory: **two washing machines**. Owners/admins can add,
 
 ---
 
-## 6. Verification Results (Phase 5, January 2, 2027)
+## 6. Verification Results (Phase 6 redesign, January 2, 2027)
 
 | Command | Exit Code | Result | Notes |
 | :--- | :---: | :---: | :--- |

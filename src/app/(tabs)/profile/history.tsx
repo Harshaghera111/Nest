@@ -23,7 +23,8 @@ import {
   getSessionHistory,
 } from '@/store/sessionHistoryStore';
 import {
-  DecorativeBubbles,
+  Icons,
+  NestIcon,
   SectionHeader,
   StateCard,
   WorldHeader,
@@ -124,18 +125,18 @@ export default function UsageHistoryScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <WorldHeader
+        variant="light"
         title="Usage History"
         subtitle={property ? property.propertyName : 'Completed washes'}
         onBack={goBack}
         onBackLabel="Back to Profile"
       >
         <View style={styles.heroCard}>
-          <DecorativeBubbles tone="dark" style={{ opacity: 0.5 }} />
           <View style={styles.heroIconWrap}>
-            <Text style={styles.heroEmoji}>🧺</Text>
+            <NestIcon name={Icons.history} size={20} color={W.forest} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.heroTitle}>
@@ -153,7 +154,7 @@ export default function UsageHistoryScreen() {
       {!property ? (
         <View style={styles.centerWrap}>
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title={
               workspace.status === 'error'
                 ? 'Could not load your property'
@@ -231,7 +232,7 @@ export default function UsageHistoryScreen() {
                 </View>
               ) : null}
               <StateCard
-                emoji="🫧"
+                icon={Icons.clock}
                 title="No Sessions Yet"
                 body={`Completed washes for ${property.propertyName} will appear here once you mark a session complete.`}
               />
@@ -247,32 +248,31 @@ export default function UsageHistoryScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
 
   heroCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 20,
+    backgroundColor: W.surface,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: W.border,
     padding: 14,
-    overflow: 'hidden',
   },
   heroIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroEmoji: { fontSize: 22 },
-  heroTitle: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
+  heroTitle: { fontSize: 14.5, fontWeight: '800', color: W.ink },
   heroSub: {
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.7)',
+    color: W.muted,
     lineHeight: 16,
     marginTop: 2,
   },
@@ -324,16 +324,11 @@ const styles = StyleSheet.create({
   // Session card
   sessionCard: {
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 15,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: W.border,
-    elevation: 2,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
   },
   sessionTop: {
     flexDirection: 'row',

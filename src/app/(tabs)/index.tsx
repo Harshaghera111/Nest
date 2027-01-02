@@ -1,6 +1,6 @@
 /**
  * src/app/(tabs)/index.tsx
- * Resident Home — "Nest Laundry World" dashboard.
+ * Resident Home — calm, editorial laundry dashboard.
  *
  * All machine, session, and history data is server-backed via Supabase
  * (inventoryStore, workspaceStore, sessionHistoryStore). Drying spaces remain
@@ -53,7 +53,6 @@ import {
   Icons,
   LevelCard,
   LiveDot,
-  MachinePod,
   NestIcon,
   PressableScale,
   ProgressBar,
@@ -87,33 +86,76 @@ function formatDate(): string {
 }
 
 const ACTIVITY_ICONS: Record<string, SymbolName> = {
-  bubble: { ios: 'bubbles.and.sparkles', android: 'bubble_chart', web: 'bubble_chart' },
-  clock: { ios: 'clock', android: 'schedule', web: 'schedule' },
+  bubble: Icons.sparkles,
+  clock: Icons.clock,
 };
 
-// ─── Home Hero ────────────────────────────────────────────────────────────────
+// ─── Top bar ──────────────────────────────────────────────────────────────────
 
-function HomeHero({
-  machines,
+function HomeTopBar({
   propertyName,
   location,
   resident,
-  level,
 }: {
-  machines: Machine[];
   propertyName: string;
   location: string;
   resident?: MockProfile | null;
-  level: ReturnType<typeof getWashLevel>;
+}) {
+  const displayName = resident?.name?.trim() || 'Resident';
+  const displayRoom = resident?.room ? ` · Room ${resident.room}` : '';
+  const initials = displayName.slice(0, 1).toUpperCase();
+
+  return (
+    <View style={s.topBar}>
+      <View style={s.identity}>
+        <View style={s.avatar}>
+          <Text style={s.avatarText}>{initials}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.eyebrow} numberOfLines={1}>
+            {propertyName.toUpperCase()} · {location.toUpperCase()}
+          </Text>
+          <Text style={s.greeting} numberOfLines={1}>
+            {getGreeting()}, {displayName}
+          </Text>
+          <Text style={s.subGreeting} numberOfLines={1}>
+            {formatDate()}
+            {displayRoom}
+          </Text>
+        </View>
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [s.notifBtn, pressed && { opacity: 0.7 }]}
+        onPress={() =>
+          Alert.alert(
+            'Notifications',
+            'Wash completion notifications are not connected yet. Nest never sends fake alerts — check your active session for live progress.',
+          )
+        }
+        accessibilityRole="button"
+        accessibilityLabel="Notifications"
+      >
+        <NestIcon name={Icons.bell} size={18} color={W.ink} />
+      </Pressable>
+    </View>
+  );
+}
+
+// ─── Laundry status card ──────────────────────────────────────────────────────
+
+function LaundryStatusCard({
+  machines,
+  location,
+}: {
+  machines: Machine[];
+  location: string;
 }) {
   const realtime = useRealtimeState();
-  const displayName = resident?.name?.trim() || 'Resident';
-  const displayRoom = resident?.room ? ` · ${resident.room}` : '';
-  const initials = displayName.slice(0, 1).toUpperCase();
   const free = machines.filter((m) => m.status === 'available').length;
   const total = machines.length;
-  const previewPods = machines.slice(0, 4);
-  const overflow = Math.max(0, total - previewPods.length);
+  const preview = machines.slice(0, 4);
+  const overflow = Math.max(0, total - preview.length);
 
   const syncLabel =
     realtime.status === 'connected'
@@ -129,175 +171,119 @@ function HomeHero({
         : 'rgba(255,255,255,0.55)';
 
   return (
-    <View style={s.hero}>
+    <View style={s.statusCard}>
       <DecorativeBubbles tone="dark" />
-
-      {/* Greeting row */}
-      <View style={s.heroTop}>
-        <View style={s.heroUser}>
-          <View style={s.avatar}>
-            <Text style={s.avatarText}>{initials}</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={s.greeting} numberOfLines={1}>
-              {getGreeting()}, {displayName}
-            </Text>
-            <Text style={s.subGreeting} numberOfLines={1}>
-              {propertyName}
-              {displayRoom}
-            </Text>
-          </View>
+      <View style={s.statusTop}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={s.statusKicker}>LAUNDRY ROOM</Text>
+          <Text style={s.statusTitle} numberOfLines={1}>
+            {total === 0
+              ? 'No machines yet'
+              : free > 0
+                ? `${free} ${free === 1 ? 'machine' : 'machines'} ready`
+                : 'All machines busy'}
+          </Text>
+          <Text style={s.statusSub} numberOfLines={1}>
+            {location} · {total} {total === 1 ? 'machine' : 'machines'}
+          </Text>
         </View>
-
-        <Pressable
-          style={({ pressed }) => [s.notifBtn, pressed && { opacity: 0.75 }]}
-          onPress={() =>
-            Alert.alert(
-              'Notifications',
-              'Wash completion notifications are not connected yet. Nest never sends fake alerts — check your active session for live progress.',
-            )
-          }
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-        >
-          <NestIcon name={Icons.bell} size={17} color="#FFFFFF" />
-        </Pressable>
+        <View style={s.syncPill}>
+          <View style={[s.syncDot, { backgroundColor: syncColor }]} />
+          <Text style={s.syncText}>{syncLabel}</Text>
+        </View>
       </View>
 
-      <Text style={s.dateText}>{formatDate()}</Text>
-
-      {/* Laundry world card */}
-      <View style={s.worldCard}>
-        <View style={s.worldCardTop}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.worldKicker}>YOUR LAUNDRY WORLD</Text>
-            <Text style={s.worldTitle} numberOfLines={1}>
-              {total === 0
-                ? 'No machines yet'
-                : free > 0
-                  ? `${free} ${free === 1 ? 'machine' : 'machines'} ready`
-                  : 'All machines busy'}
-            </Text>
-            <Text style={s.worldSub} numberOfLines={1}>
-              {location || 'Ground Floor'} · {total} {total === 1 ? 'machine' : 'machines'}
-            </Text>
-          </View>
-          <View style={s.syncPill}>
-            <View style={[s.syncDot, { backgroundColor: syncColor }]} />
-            <Text style={s.syncText}>{syncLabel}</Text>
-          </View>
-        </View>
-
-        {total === 0 ? (
-          <Pressable
-            style={s.worldEmpty}
-            onPress={() => router.push({ pathname: '/laundry' } as any)}
-          >
-            <Text style={s.worldEmptyEmoji}>🫧</Text>
-            <Text style={s.worldEmptyText}>
-              Your property has no washing machines configured yet. Tap to open the laundry room.
-            </Text>
-          </Pressable>
-        ) : (
-          <View style={s.podStage}>
-            <View style={s.stageFloor} />
-            {previewPods.map((m) => {
-              const podStatus = machinePodStatus(m);
-              const podLabel =
-                podStatus === 'available'
-                  ? 'Free'
-                  : podStatus === 'occupied' && typeof m.remainingMinutes === 'number'
-                    ? `${m.remainingMinutes}m`
-                    : podStatus === 'occupied'
-                      ? 'Busy'
-                      : 'Out';
-              return (
-                <PressableScale
-                  key={m.id}
-                  onPress={() =>
-                    router.push({ pathname: '/laundry/machine', params: { id: m.id } } as any)
-                  }
-                  style={s.podItem}
-                  accessibilityLabel={`${m.label}, ${podLabel}`}
-                >
-                  <MachinePod status={podStatus} size={54} />
-                  <Text style={s.podCode} numberOfLines={1}>
+      {total === 0 ? (
+        <Pressable
+          style={s.statusEmpty}
+          onPress={() => router.push({ pathname: '/laundry' } as any)}
+        >
+          <NestIcon name={Icons.info} size={16} color={W.mint} />
+          <Text style={s.statusEmptyText}>
+            No washing machines configured yet. Open the laundry room to see details.
+          </Text>
+        </Pressable>
+      ) : (
+        <View style={s.machineChipsRow}>
+          {preview.map((m) => {
+            const podStatus = machinePodStatus(m);
+            const podLabel =
+              podStatus === 'available'
+                ? 'Free'
+                : podStatus === 'occupied' && typeof m.remainingMinutes === 'number'
+                  ? `${m.remainingMinutes}m`
+                  : podStatus === 'occupied'
+                    ? 'Busy'
+                    : 'Out';
+            const dotColor =
+              podStatus === 'available'
+                ? '#4FC08D'
+                : podStatus === 'occupied'
+                  ? '#F0A28C'
+                  : 'rgba(255,255,255,0.5)';
+            return (
+              <PressableScale
+                key={m.id}
+                onPress={() =>
+                  router.push({ pathname: '/laundry/machine', params: { id: m.id } } as any)
+                }
+                style={s.machineChip}
+                accessibilityLabel={`${m.label}, ${podLabel}`}
+              >
+                <View style={[s.machineChipDot, { backgroundColor: dotColor }]} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.machineChipCode} numberOfLines={1}>
                     {m.code || m.slotId || m.label}
                   </Text>
-                  <Text
-                    style={[
-                      s.podStatus,
-                      {
-                        color:
-                          podStatus === 'available'
-                            ? W.mint
-                            : podStatus === 'occupied'
-                              ? '#FFB9A8'
-                              : 'rgba(255,255,255,0.6)',
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
+                  <Text style={s.machineChipState} numberOfLines={1}>
                     {podLabel}
                   </Text>
-                </PressableScale>
-              );
-            })}
-            {overflow > 0 && (
-              <PressableScale
-                onPress={() => router.push({ pathname: '/laundry' } as any)}
-                style={s.overflowTile}
-                accessibilityLabel={`${overflow} more machines`}
-              >
-                <Text style={s.overflowCount}>+{overflow}</Text>
-                <Text style={s.overflowLabel}>more</Text>
+                </View>
               </PressableScale>
-            )}
-          </View>
-        )}
+            );
+          })}
+          {overflow > 0 && (
+            <PressableScale
+              onPress={() => router.push({ pathname: '/laundry' } as any)}
+              style={[s.machineChip, s.machineChipMore]}
+              accessibilityLabel={`${overflow} more machines`}
+            >
+              <Text style={s.machineChipMoreText}>+{overflow}</Text>
+            </PressableScale>
+          )}
+        </View>
+      )}
 
-        <PressableScale
-          onPress={() => router.push({ pathname: '/laundry' } as any)}
-          style={s.openRoomBtn}
-          accessibilityLabel="Open laundry room"
-        >
-          <Text style={s.openRoomText}>Enter Laundry Room</Text>
-          <NestIcon name={Icons.chevronRight} size={15} color={W.forestDeep} />
-        </PressableScale>
-      </View>
-
-      {/* Wash level (derived from real completed history) */}
-      <LevelCard
-        variant="dark"
-        level={level.level}
-        title={level.title}
-        ownWashes={level.ownWashes}
-        progress={level.progress}
-        toNext={level.toNext}
-      />
+      <PressableScale
+        onPress={() => router.push({ pathname: '/laundry' } as any)}
+        style={s.statusBtn}
+        accessibilityLabel="Open laundry room"
+      >
+        <Text style={s.statusBtnText}>Open laundry room</Text>
+        <NestIcon name={Icons.chevronRight} size={15} color={W.forestDeep} />
+      </PressableScale>
     </View>
   );
 }
 
-// ─── Availability cards ───────────────────────────────────────────────────────
+// ─── Availability summary ─────────────────────────────────────────────────────
 
-function AvailabilityCards({ machines }: { machines: Machine[] }) {
+function AvailabilityRow({ machines }: { machines: Machine[] }) {
   const freeMachines = machines.filter((m) => m.status === 'available').length;
   const totalMachines = machines.length;
   const freeDrying = DRYING_SPACES.filter((d) => d.status === 'available').length;
   const totalDrying = DRYING_SPACES.length;
-  const machinePercent = totalMachines > 0 ? freeMachines / totalMachines : 0;
 
   return (
     <View style={s.availRow}>
       <PressableScale
-        style={[s.availCard, s.availCardGreen]}
+        style={s.availCard}
         onPress={() => router.push({ pathname: '/laundry' } as any)}
         accessibilityLabel={`Washing machines, ${freeMachines} of ${totalMachines} available`}
       >
         <View style={s.availTop}>
           <View style={[s.availIcon, { backgroundColor: W.mintSoft }]}>
-            <NestIcon name={Icons.washer} size={18} color={W.forest} />
+            <NestIcon name={Icons.washer} size={17} color={W.forest} />
           </View>
           <StatusPill
             status={totalMachines === 0 ? 'maintenance' : freeMachines > 0 ? 'available' : 'occupied'}
@@ -313,10 +299,10 @@ function AvailabilityCards({ machines }: { machines: Machine[] }) {
         </View>
         <Text style={s.availLabel}>Washing machines</Text>
         <ProgressBar
-          progress={machinePercent}
-          color={totalMachines === 0 ? '#B7C2BC' : freeMachines > 0 ? '#2E9C70' : W.coral}
-          trackColor="rgba(23,77,58,0.10)"
-          height={6}
+          progress={totalMachines > 0 ? freeMachines / totalMachines : 0}
+          color={totalMachines === 0 ? '#B7C2BC' : freeMachines > 0 ? W.forestMid : W.coral}
+          trackColor={W.bgDeep}
+          height={5}
           style={{ marginTop: 10 }}
         />
         <Text style={s.availSub}>
@@ -325,13 +311,13 @@ function AvailabilityCards({ machines }: { machines: Machine[] }) {
       </PressableScale>
 
       <PressableScale
-        style={[s.availCard, s.availCardSky]}
+        style={s.availCard}
         onPress={() => router.push({ pathname: '/drying' } as any)}
         accessibilityLabel={`Drying spaces preview, ${freeDrying} of ${totalDrying} free`}
       >
         <View style={s.availTop}>
           <View style={[s.availIcon, { backgroundColor: W.skySoft }]}>
-            <NestIcon name={Icons.wind} size={18} color="#2A7090" />
+            <NestIcon name={Icons.wind} size={17} color="#2A7090" />
           </View>
           <View style={s.demoChip}>
             <Text style={s.demoChipText}>DEMO</Text>
@@ -345,8 +331,8 @@ function AvailabilityCards({ machines }: { machines: Machine[] }) {
         <ProgressBar
           progress={totalDrying > 0 ? freeDrying / totalDrying : 0}
           color="#4A9DB8"
-          trackColor="rgba(42,112,144,0.12)"
-          height={6}
+          trackColor={W.bgDeep}
+          height={5}
           style={{ marginTop: 10 }}
         />
         <Text style={s.availSub}>Preview only · not live yet</Text>
@@ -372,15 +358,18 @@ function ActiveSessionCard({ session }: { session: ActiveSession }) {
       onPress={() => router.push({ pathname: '/session' } as any)}
       accessibilityLabel={`Active session on ${session.machineName}, open session details`}
     >
-      <DecorativeBubbles tone="dark" />
       <View style={s.sessionTop}>
-        <View style={s.sessionMachineIcon}>
-          <NestIcon name={Icons.washerFill} size={22} color="#FFFFFF" />
+        <View style={[s.sessionMachineIcon, isDone && { backgroundColor: W.goldSoft }]}>
+          <NestIcon
+            name={isDone ? Icons.check : Icons.washerFill}
+            size={20}
+            color={isDone ? '#8A6312' : W.forest}
+          />
         </View>
 
         <View style={s.sessionInfo}>
           <View style={s.sessionLiveRow}>
-            <LiveDot color={isDone ? W.gold : W.mint} size={7} />
+            <LiveDot color={isDone ? W.gold : W.forestMid} size={6} />
             <Text style={s.liveLabel}>
               {isDone ? 'Ready for collection' : 'Active session'}
             </Text>
@@ -393,8 +382,8 @@ function ActiveSessionCard({ session }: { session: ActiveSession }) {
           </Text>
         </View>
 
-        <View style={[s.sessionTimePill, isDone && { backgroundColor: 'rgba(242,193,78,0.22)' }]}>
-          <Text style={[s.sessionTimeValue, isDone && { fontSize: 15 }]}>
+        <View style={[s.sessionTimePill, isDone && { backgroundColor: W.goldSoft }]}>
+          <Text style={[s.sessionTimeValue, isDone && { fontSize: 16, color: '#8A6312' }]}>
             {isDone ? 'Done' : remaining}
           </Text>
           <Text style={s.sessionTimeUnit}>{isDone ? 'Collect' : 'min left'}</Text>
@@ -403,10 +392,10 @@ function ActiveSessionCard({ session }: { session: ActiveSession }) {
 
       <ProgressBar
         progress={progress}
-        color={isDone ? W.gold : W.mint}
-        trackColor="rgba(255,255,255,0.18)"
-        height={6}
-        style={{ marginBottom: 10 }}
+        color={isDone ? W.gold : W.forestMid}
+        trackColor={W.bgDeep}
+        height={5}
+        style={{ marginBottom: 12 }}
       />
 
       <View style={s.stageRow}>
@@ -415,13 +404,13 @@ function ActiveSessionCard({ session }: { session: ActiveSession }) {
             <View
               style={[
                 s.stageDotSmall,
-                { backgroundColor: i <= stageIdx ? W.mint : 'rgba(255,255,255,0.22)' },
+                { backgroundColor: i <= stageIdx ? W.forestMid : W.border },
               ]}
             />
             <Text
               style={[
                 s.stageLabel,
-                { color: i <= stageIdx ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.42)' },
+                { color: i <= stageIdx ? W.ink : W.faint },
               ]}
             >
               {stage}
@@ -491,7 +480,7 @@ function QuickActions({ canManage }: { canManage: boolean }) {
       {actions.map((a) => (
         <PressableScale key={a.label} style={s.quickCard} onPress={a.onPress} accessibilityLabel={a.label}>
           <View style={[s.quickIconBg, { backgroundColor: a.iconBg }]}>
-            <NestIcon name={a.icon} size={20} color={a.iconColor} />
+            <NestIcon name={a.icon} size={19} color={a.iconColor} />
           </View>
           <Text style={s.quickLabel} numberOfLines={1}>
             {a.label}
@@ -526,12 +515,12 @@ function LaundryRoomPreview({
     <View style={s.roomCard}>
       <View style={s.roomHeader}>
         <View style={s.roomHeaderIcon}>
-          <NestIcon name={Icons.washer} size={18} color={W.forest} />
+          <NestIcon name={Icons.washer} size={17} color={W.forest} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={s.roomCardTitle}>Laundry Room</Text>
           <Text style={s.roomCardSub} numberOfLines={1}>
-            {propertyName} · {location || 'Ground Floor'}
+            {propertyName} · {location}
           </Text>
         </View>
         <Pressable
@@ -569,7 +558,7 @@ function LaundryRoomPreview({
           onPress={() => router.push({ pathname: '/laundry' } as any)}
         >
           <Text style={s.moreMachinesText}>
-            Enter the room · {total} {total === 1 ? 'machine' : 'machines'} live
+            {total} {total === 1 ? 'machine' : 'machines'} live in this room
           </Text>
           <NestIcon name={Icons.chevronRight} size={13} color={W.forest} />
         </PressableScale>
@@ -643,7 +632,7 @@ function RecentActivity({
       {activities.length === 0 ? (
         <View style={s.activityEmpty}>
           <View style={s.activityEmptyIconWrap}>
-            <Text style={s.activityEmptyIcon}>🫧</Text>
+            <NestIcon name={Icons.clock} size={20} color={W.faint} />
           </View>
           <Text style={s.activityEmptyTitle}>No activity yet</Text>
           <Text style={s.activityEmptySub}>
@@ -741,7 +730,7 @@ export default function HomeScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Try Again"
@@ -756,7 +745,7 @@ export default function HomeScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Join or create your PG"
             body="You're signed in, but you haven't joined a property yet. Enter an invitation code from your PG admin, or create a new property as its owner."
             actionLabel="Set Up Your PG →"
@@ -781,7 +770,7 @@ export default function HomeScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🧺"
+          icon={Icons.washer}
           title="Could not load machines"
           body={inventoryError || 'Please check your connection and try again.'}
           actionLabel="Try Again"
@@ -812,18 +801,16 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={s.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <ScrollView
         style={s.scroll}
         contentContainerStyle={s.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <HomeHero
-          machines={machines}
+        <HomeTopBar
           propertyName={property.propertyName}
           location={location}
           resident={profile}
-          level={level}
         />
 
         <View style={s.body}>
@@ -835,32 +822,18 @@ export default function HomeScreen() {
             </View>
           )}
 
-          <AvailabilityCards machines={machines} />
+          <LaundryStatusCard machines={machines} location={location} />
 
-          {/* Mini game stats */}
-          <View style={s.statRow}>
-            <StatTile
-              emoji="🔥"
-              label="Wash streak"
-              value={streak}
-              sub={streak > 0 ? 'day streak' : 'Start today'}
-              tone="coral"
-            />
-            <StatTile
-              emoji="🫧"
-              label="Your washes"
-              value={ownWashes}
-              sub={level.title}
-              tone="mint"
-            />
-            <StatTile
-              emoji="✨"
-              label="Property this month"
-              value={monthlyPropertyWashes}
-              sub={`${freeMachines} free now`}
-              tone="gold"
-            />
-          </View>
+          <LevelCard
+            variant="light"
+            level={level.level}
+            title={level.title}
+            ownWashes={level.ownWashes}
+            progress={level.progress}
+            toNext={level.toNext}
+          />
+
+          <AvailabilityRow machines={machines} />
 
           {activeSession ? (
             <>
@@ -869,18 +842,18 @@ export default function HomeScreen() {
             </>
           ) : (
             <>
-              <SectionHeader label="TODAY'S QUEST" title="Laundry quests" />
+              <SectionHeader label="NEXT UP" title="Start a wash" />
               <QuestCard
-                emoji={freeMachines > 0 ? '🧺' : '⏳'}
+                icon={freeMachines > 0 ? Icons.washer : Icons.clock}
                 title={
                   freeMachines > 0
-                    ? `Grab a free machine (${freeMachines} ready)`
+                    ? `${freeMachines} ${freeMachines === 1 ? 'machine' : 'machines'} ready now`
                     : 'All machines are busy'
                 }
                 body={
                   freeMachines > 0
                     ? 'Pick an available washer and start a fresh cycle.'
-                    : 'Watch live availability — a machine frees up when a resident completes their wash.'
+                    : 'A machine becomes available when a resident completes their wash.'
                 }
                 meta={freeMachines > 0 ? 'GO' : 'WAIT'}
                 tone={freeMachines > 0 ? 'mint' : 'sky'}
@@ -888,7 +861,7 @@ export default function HomeScreen() {
               />
               {nextBadge ? (
                 <QuestCard
-                  emoji={nextBadge.emoji}
+                  icon={Icons.sparkles}
                   title={`Next badge: ${nextBadge.title}`}
                   body={nextBadge.description}
                   meta={`${ownWashes}/${nextBadge.threshold}`}
@@ -911,6 +884,34 @@ export default function HomeScreen() {
           />
           <View style={s.badgeCard}>
             <BadgeShelf badges={badges} />
+          </View>
+
+          <SectionHeader
+            label="YOUR PROPERTY"
+            title="At a glance"
+          />
+          <View style={s.statRow}>
+            <StatTile
+              icon={Icons.flame}
+              label="Wash streak"
+              value={streak}
+              sub={streak > 0 ? 'day streak' : 'Start today'}
+              tone="coral"
+            />
+            <StatTile
+              icon={Icons.washer}
+              label="Your washes"
+              value={ownWashes}
+              sub={level.title}
+              tone="mint"
+            />
+            <StatTile
+              icon={Icons.calendar}
+              label="This month"
+              value={monthlyPropertyWashes}
+              sub={`${freeMachines} free now`}
+              tone="gold"
+            />
           </View>
 
           <SectionHeader
@@ -957,157 +958,56 @@ export default function HomeScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const s = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   loadingText: { fontSize: 14, color: W.muted, fontWeight: '600' },
   scroll: { flex: 1, backgroundColor: W.bg },
   scrollContent: { paddingBottom: TAB_BAR_HEIGHT + 28 },
 
-  // Hero
-  hero: {
-    backgroundColor: W.forest,
-    paddingHorizontal: 18,
-    paddingTop: Platform.OS === 'android' ? 8 : 6,
-    paddingBottom: 26,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    overflow: 'hidden',
+  // Top bar
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: 18,
   },
-  heroTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  heroUser: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: W.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.55)',
-  },
-  avatarText: { fontSize: 17, fontWeight: '900', color: '#5B3E07' },
-  greeting: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 },
-  subGreeting: { fontSize: 11.5, color: 'rgba(255,255,255,0.7)', marginTop: 1, fontWeight: '500' },
-  notifBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: W.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateText: {
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.55)',
-    fontWeight: '600',
-    letterSpacing: 0.3,
-  },
-
-  // World card
-  worldCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 24,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  worldCardTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  worldKicker: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: W.mint,
-    letterSpacing: 1.4,
+  avatarText: { fontSize: 17, fontWeight: '800', color: W.mint },
+  eyebrow: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: W.faint,
+    letterSpacing: 1.3,
     marginBottom: 3,
   },
-  worldTitle: { fontSize: 21, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.4 },
-  worldSub: { fontSize: 11.5, color: 'rgba(255,255,255,0.68)', marginTop: 2, fontWeight: '500' },
-  syncPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  syncDot: { width: 6, height: 6, borderRadius: 3 },
-  syncText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
-
-  podStage: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: 14,
-    marginTop: 18,
-    marginBottom: 14,
-    position: 'relative',
-    minHeight: 112,
-  },
-  stageFloor: {
-    position: 'absolute',
-    left: 6,
-    right: 6,
-    bottom: 24,
-    height: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderRadius: 1,
-  },
-  podItem: { alignItems: 'center', gap: 3, minWidth: 54 },
-  podCode: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', marginTop: 4 },
-  podStatus: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.2 },
-  overflowTile: {
-    width: 54,
-    height: 60,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255,255,255,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 24,
-  },
-  overflowCount: { fontSize: 15, fontWeight: '900', color: '#FFFFFF' },
-  overflowLabel: { fontSize: 9, fontWeight: '700', color: 'rgba(255,255,255,0.65)' },
-  worldEmpty: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(0,0,0,0.16)',
-    borderRadius: 16,
-    padding: 12,
-    marginTop: 14,
-    marginBottom: 12,
-  },
-  worldEmptyEmoji: { fontSize: 22 },
-  worldEmptyText: { flex: 1, fontSize: 12, color: 'rgba(255,255,255,0.82)', lineHeight: 18 },
-  openRoomBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    backgroundColor: W.mint,
+  greeting: { fontSize: 21, fontWeight: '800', color: W.ink, letterSpacing: -0.7 },
+  subGreeting: { fontSize: 11.5, color: W.muted, marginTop: 2, fontWeight: '500' },
+  notifBtn: {
+    width: 40,
+    height: 40,
     borderRadius: 14,
-    paddingVertical: 12,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  openRoomText: { fontSize: 13.5, fontWeight: '900', color: W.forestDeep, letterSpacing: 0.1 },
 
   // Body
   body: {
-    backgroundColor: W.bg,
     paddingHorizontal: 16,
-    paddingTop: 18,
+    paddingTop: 2,
   },
-  loadingTextBody: { fontSize: 14, color: W.muted },
   cacheBanner: {
     backgroundColor: W.goldSoft,
     borderRadius: 12,
@@ -1115,42 +1015,100 @@ const s = StyleSheet.create({
     paddingVertical: 8,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#F0DEAE',
+    borderColor: '#EEDFBE',
   },
   cacheBannerText: { fontSize: 11.5, color: '#6B4C0E', lineHeight: 17 },
 
-  statRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
-  badgeCard: {
-    backgroundColor: W.surface,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: W.border,
-    padding: 14,
-    marginBottom: 20,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+  // Status card
+  statusCard: {
+    backgroundColor: W.forestDeep,
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 12,
+    overflow: 'hidden',
   },
+  statusTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  statusKicker: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: W.mint,
+    letterSpacing: 1.5,
+    marginBottom: 4,
+  },
+  statusTitle: { fontSize: 23, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.6 },
+  statusSub: { fontSize: 11.5, color: 'rgba(255,255,255,0.64)', marginTop: 3, fontWeight: '500' },
+  syncPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.09)',
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  syncDot: { width: 6, height: 6, borderRadius: 3 },
+  syncText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
+  statusEmpty: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 16,
+    marginBottom: 14,
+  },
+  statusEmptyText: { flex: 1, fontSize: 12, color: 'rgba(255,255,255,0.82)', lineHeight: 18 },
+  machineChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 16,
+    marginBottom: 16,
+  },
+  machineChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    minWidth: 76,
+  },
+  machineChipMore: { paddingHorizontal: 14, alignItems: 'center' },
+  machineChipDot: { width: 7, height: 7, borderRadius: 3.5 },
+  machineChipCode: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
+  machineChipState: { fontSize: 9.5, fontWeight: '600', color: 'rgba(255,255,255,0.58)', marginTop: 1 },
+  machineChipMoreText: { fontSize: 13, fontWeight: '800', color: W.mint },
+  statusBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: W.mint,
+    borderRadius: 12,
+    paddingVertical: 12,
+  },
+  statusBtnText: { fontSize: 13.5, fontWeight: '800', color: W.forestDeep, letterSpacing: 0.1 },
 
   // Availability cards
-  availRow: { flexDirection: 'row', gap: 12, marginBottom: 20 },
+  availRow: { flexDirection: 'row', gap: 12, marginBottom: 20, marginTop: 12 },
   availCard: {
     flex: 1,
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     padding: 14,
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
   },
-  availCardGreen: {},
-  availCardSky: {},
   availTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1161,43 +1119,37 @@ const s = StyleSheet.create({
   availIcon: {
     width: 34,
     height: 34,
-    borderRadius: 11,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   demoChip: {
     backgroundColor: W.goldSoft,
-    borderRadius: 7,
+    borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 3,
-    borderWidth: 1,
-    borderColor: '#F0DEAE',
   },
   demoChipText: { fontSize: 8.5, fontWeight: '900', color: '#7A560B', letterSpacing: 0.8 },
   availCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   availCount: {
-    fontSize: 34,
-    fontWeight: '900',
+    fontSize: 30,
+    fontWeight: '800',
     color: W.ink,
-    lineHeight: 38,
+    lineHeight: 34,
     letterSpacing: -1,
   },
   availOf: { fontSize: 13, fontWeight: '700', color: W.faint },
   availLabel: { fontSize: 12, color: W.muted, fontWeight: '600', marginTop: 1 },
-  availSub: { fontSize: 10, color: W.faint, marginTop: 6, fontWeight: '500' },
+  availSub: { fontSize: 10, color: W.faint, marginTop: 7, fontWeight: '500' },
 
   // Active session card
   sessionCard: {
-    backgroundColor: W.forest,
-    borderRadius: 24,
-    padding: 16,
+    backgroundColor: W.surface,
+    borderRadius: 18,
+    padding: 15,
     marginBottom: 20,
-    overflow: 'hidden',
-    elevation: 4,
-    shadowColor: W.forest,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
+    borderWidth: 1,
+    borderColor: W.border,
   },
   sessionTop: {
     flexDirection: 'row',
@@ -1206,33 +1158,33 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   sessionMachineIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sessionInfo: { flex: 1, minWidth: 0 },
   sessionLiveRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
   liveLabel: {
-    fontSize: 10.5,
-    color: 'rgba(255,255,255,0.7)',
+    fontSize: 10,
+    color: W.muted,
     fontWeight: '700',
     letterSpacing: 0.3,
   },
-  sessionMachineName: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 },
-  sessionCycleName: { fontSize: 11, color: 'rgba(255,255,255,0.62)', marginTop: 1 },
+  sessionMachineName: { fontSize: 16, fontWeight: '800', color: W.ink, letterSpacing: -0.2 },
+  sessionCycleName: { fontSize: 11.5, color: W.muted, marginTop: 1 },
   sessionTimePill: {
-    backgroundColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: W.mintSoft,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 8,
     alignItems: 'center',
     minWidth: 58,
   },
-  sessionTimeValue: { fontSize: 20, fontWeight: '900', color: '#FFFFFF', lineHeight: 24 },
-  sessionTimeUnit: { fontSize: 9.5, color: 'rgba(255,255,255,0.65)', textAlign: 'center', marginTop: 1 },
+  sessionTimeValue: { fontSize: 19, fontWeight: '800', color: W.forest, lineHeight: 23 },
+  sessionTimeUnit: { fontSize: 9.5, color: W.muted, textAlign: 'center', marginTop: 1 },
   stageRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stageItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   stageDotSmall: { width: 5, height: 5, borderRadius: 2.5 },
@@ -1240,8 +1192,8 @@ const s = StyleSheet.create({
   sessionTapHint: {
     marginLeft: 'auto',
     fontSize: 11,
-    color: 'rgba(255,255,255,0.55)',
-    fontWeight: '600',
+    color: W.forest,
+    fontWeight: '700',
   },
 
   // Quick actions
@@ -1249,18 +1201,13 @@ const s = StyleSheet.create({
   quickCard: {
     flex: 1,
     backgroundColor: W.surface,
-    borderRadius: 18,
-    paddingVertical: 12,
+    borderRadius: 16,
+    paddingVertical: 13,
     paddingHorizontal: 4,
     alignItems: 'center',
-    gap: 6,
+    gap: 7,
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
   quickIconBg: {
     width: 38,
@@ -1275,25 +1222,31 @@ const s = StyleSheet.create({
     top: 6,
     right: 6,
     backgroundColor: W.goldSoft,
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 4,
     paddingVertical: 1.5,
   },
   quickDemoText: { fontSize: 7, fontWeight: '900', color: '#7A560B', letterSpacing: 0.5 },
 
+  // Stats
+  statRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
+  badgeCard: {
+    backgroundColor: W.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: W.border,
+    padding: 14,
+    marginBottom: 20,
+  },
+
   // Laundry room preview
   roomCard: {
     backgroundColor: W.surface,
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 14,
     marginBottom: 20,
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
   },
   roomHeader: {
     flexDirection: 'row',
@@ -1302,32 +1255,26 @@ const s = StyleSheet.create({
     marginBottom: 14,
   },
   roomHeaderIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  roomCardTitle: { fontSize: 15, fontWeight: '800', color: W.ink },
+  roomCardTitle: { fontSize: 15, fontWeight: '800', color: W.ink, letterSpacing: -0.2 },
   roomCardSub: { fontSize: 11.5, color: W.muted, marginTop: 1, fontWeight: '500' },
   viewAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
     backgroundColor: W.mintSoft,
-    borderRadius: 20,
+    borderRadius: 18,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  viewAllText: { fontSize: 11.5, fontWeight: '800', color: W.forest },
+  viewAllText: { fontSize: 11.5, fontWeight: '700', color: W.forest },
 
-  podGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  podGridItem: { width: '48.3%' },
   moreMachinesBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1335,49 +1282,50 @@ const s = StyleSheet.create({
     gap: 4,
     marginTop: 12,
     backgroundColor: W.mintSoft,
-    borderRadius: 12,
+    borderRadius: 11,
     paddingVertical: 10,
   },
-  moreMachinesText: { fontSize: 12, fontWeight: '800', color: W.forest },
-
-  emptyRoom: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    paddingHorizontal: 16,
-    backgroundColor: W.sageSoft,
-    borderRadius: 18,
-  },
-  emptyRoomEmoji: { fontSize: 28, marginBottom: 6 },
-  emptyRoomTitle: { fontSize: 14, fontWeight: '800', color: W.ink, marginBottom: 4 },
-  emptyRoomSub: {
-    fontSize: 12,
-    color: W.muted,
-    textAlign: 'center',
-    lineHeight: 18,
-  },
+  moreMachinesText: { fontSize: 12, fontWeight: '700', color: W.forest },
 
   // Recent activity
   activityCard: {
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     overflow: 'hidden',
     marginBottom: 16,
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
   },
   activitySourceNote: {
     backgroundColor: W.goldSoft,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0DEAE',
+    borderBottomColor: '#EEDFBE',
   },
   activitySourceNoteText: { fontSize: 10.5, color: '#6B4C0E', lineHeight: 15 },
+  activityEmpty: {
+    alignItems: 'center',
+    paddingVertical: 22,
+    paddingHorizontal: 16,
+  },
+  activityEmptyIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: W.bg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  activityEmptyTitle: { fontSize: 13.5, fontWeight: '800', color: W.ink },
+  activityEmptySub: {
+    fontSize: 11.5,
+    color: W.muted,
+    textAlign: 'center',
+    marginTop: 3,
+    lineHeight: 17,
+  },
   activityRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1388,64 +1336,39 @@ const s = StyleSheet.create({
   activityIconBox: {
     width: 34,
     height: 34,
-    borderRadius: 11,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   activityContent: { flex: 1, minWidth: 0 },
   activityNameRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 1 },
-  activityName: { fontSize: 13, fontWeight: '800', color: W.ink },
+  activityName: { fontSize: 13, fontWeight: '700', color: W.ink },
   youChip: {
     backgroundColor: W.forest,
-    borderRadius: 5,
+    borderRadius: 4,
     paddingHorizontal: 5,
     paddingVertical: 1.5,
   },
-  youChipText: { fontSize: 8, fontWeight: '900', color: '#FFFFFF', letterSpacing: 0.4 },
+  youChipText: { fontSize: 7.5, fontWeight: '900', color: W.mint, letterSpacing: 0.6 },
   activityAction: { fontSize: 11.5, color: W.muted, fontWeight: '500' },
   activityTime: {
     fontSize: 10,
     color: W.faint,
-    textAlign: 'right',
-    maxWidth: 76,
-    lineHeight: 14,
-    flexShrink: 0,
     fontWeight: '600',
+    textAlign: 'right',
+    maxWidth: 88,
   },
   activityDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: W.border,
     marginLeft: 58,
   },
-  activityEmpty: {
-    paddingVertical: 26,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    gap: 4,
-  },
-  activityEmptyIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: W.mintSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  activityEmptyIcon: { fontSize: 22 },
-  activityEmptyTitle: { fontSize: 14, fontWeight: '800', color: W.ink },
-  activityEmptySub: { fontSize: 12, color: W.faint, textAlign: 'center', lineHeight: 17 },
 
-  footerNote: {
-    marginTop: 4,
-    marginBottom: 8,
-    paddingHorizontal: 8,
-  },
+  footerNote: { alignItems: 'center', paddingHorizontal: 10, paddingBottom: 8 },
   footerNoteText: {
     fontSize: 10.5,
     color: W.faint,
     textAlign: 'center',
     lineHeight: 16,
-    fontStyle: 'italic',
   },
 });

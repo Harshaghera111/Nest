@@ -41,8 +41,6 @@ import { countPropertyWashesThisMonth } from '@/lib/gamification';
 import {
   Badge,
   CozyRoomStage,
-  DecorativeBubbles,
-  FloatingBubbles,
   Icons,
   LiveDot,
   NestIcon,
@@ -116,37 +114,44 @@ function isInviteActive(invite: { revokedAt: string | null; expiresAt: string | 
   return true;
 }
 
+const METRIC_TONES = {
+  mint: { color: W.forest, bg: W.mintSoft },
+  coral: { color: '#95412C', bg: W.coralSoft },
+  gold: { color: '#8A6312', bg: W.goldSoft },
+  sky: { color: '#26677B', bg: W.skySoft },
+} as const;
+
 function HeroMetric({
-  emoji,
+  icon,
   value,
   label,
   tone,
 }: {
-  emoji: string;
+  icon: SymbolName;
   value: string | number;
   label: string;
   tone: 'mint' | 'coral' | 'gold' | 'sky';
 }) {
-  const color =
-    tone === 'mint' ? W.mint : tone === 'coral' ? '#FFB9A8' : tone === 'gold' ? W.gold : W.sky;
+  const theme = METRIC_TONES[tone];
   return (
     <View style={styles.heroMetric}>
-      <View style={styles.heroMetricTop}>
-        <Text style={styles.heroMetricEmoji}>{emoji}</Text>
-        <Text style={[styles.heroMetricValue, { color }]} numberOfLines={1}>
+      <View style={[styles.heroMetricIcon, { backgroundColor: theme.bg }]}>
+        <NestIcon name={icon} size={15} color={theme.color} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[styles.heroMetricValue, { color: theme.color }]} numberOfLines={1}>
           {value}
         </Text>
+        <Text style={styles.heroMetricLabel} numberOfLines={2}>
+          {label}
+        </Text>
       </View>
-      <Text style={styles.heroMetricLabel} numberOfLines={2}>
-        {label}
-      </Text>
     </View>
   );
 }
 
 type QuickAction = {
   icon: SymbolName;
-  emoji: string;
   label: string;
   sub: string;
   iconColor: string;
@@ -203,7 +208,7 @@ export default function OwnerConsoleScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Try Again"
@@ -258,15 +263,14 @@ export default function OwnerConsoleScreen() {
         : 'Refresh to update';
   const syncColor =
     realtime.status === 'connected'
-      ? W.mint
+      ? W.forestMid
       : realtime.status === 'connecting'
-        ? W.sky
-        : 'rgba(255,255,255,0.55)';
+        ? '#3E8CA6'
+        : W.faint;
 
   const quickActions: QuickAction[] = [
     {
       icon: Icons.ticket,
-      emoji: '🎟️',
       label: 'Invite',
       sub: 'Add resident',
       iconColor: '#8A6312',
@@ -275,7 +279,6 @@ export default function OwnerConsoleScreen() {
     },
     {
       icon: Icons.washer,
-      emoji: '🧺',
       label: 'Machines',
       sub: 'Edit inventory',
       iconColor: W.forest,
@@ -284,7 +287,6 @@ export default function OwnerConsoleScreen() {
     },
     {
       icon: Icons.history,
-      emoji: '📊',
       label: 'Activity',
       sub: 'Wash history',
       iconColor: '#2A7090',
@@ -293,7 +295,6 @@ export default function OwnerConsoleScreen() {
     },
     {
       icon: Icons.people,
-      emoji: '👥',
       label: 'Team',
       sub: 'Manage roles',
       iconColor: '#5F4FB0',
@@ -344,7 +345,7 @@ export default function OwnerConsoleScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <ScrollView
         style={styles.scroll}
@@ -360,11 +361,8 @@ export default function OwnerConsoleScreen() {
           />
         }
       >
-        {/* Hero */}
+        {/* Header */}
         <View style={styles.hero}>
-          <DecorativeBubbles tone="dark" />
-          <FloatingBubbles count={5} tone="dark" />
-
           <View style={styles.heroTop}>
             <View style={styles.heroUser}>
               <View style={styles.avatar}>
@@ -380,18 +378,18 @@ export default function OwnerConsoleScreen() {
               </View>
             </View>
             <Pressable
-              style={({ pressed }) => [styles.refreshBtn, pressed && { opacity: 0.75 }]}
+              style={({ pressed }) => [styles.refreshBtn, pressed && { opacity: 0.7 }]}
               onPress={handleRefresh}
               accessibilityRole="button"
               accessibilityLabel="Refresh owner console"
             >
-              <NestIcon name={Icons.refresh} size={18} color="#FFFFFF" />
+              <NestIcon name={Icons.refresh} size={17} color={W.ink} />
             </Pressable>
           </View>
 
           <View style={styles.heroChipsRow}>
             <View style={styles.roleChip}>
-              <NestIcon name={Icons.shield} size={12} color={W.mint} />
+              <NestIcon name={Icons.shield} size={12} color={W.forest} />
               <Text style={styles.roleChipText}>
                 {role === 'owner' ? 'OWNER CONSOLE' : 'ADMIN CONSOLE'}
               </Text>
@@ -428,21 +426,21 @@ export default function OwnerConsoleScreen() {
             <ProgressBar
               progress={occupancy}
               color={W.coral}
-              trackColor="rgba(255,255,255,0.18)"
-              height={7}
+              trackColor={W.bgDeep}
+              height={6}
               style={{ marginTop: 12, marginBottom: 14 }}
             />
 
             <View style={styles.metricGrid}>
-              <HeroMetric emoji="🫧" value={freeMachines} label="Free machines" tone="mint" />
+              <HeroMetric icon={Icons.washer} value={freeMachines} label="Free machines" tone="mint" />
               <HeroMetric
-                emoji="🌀"
+                icon={Icons.timer}
                 value={activeSessions.length}
                 label="Live washes"
                 tone="coral"
               />
-              <HeroMetric emoji="👥" value={members.length} label="Members" tone="gold" />
-              <HeroMetric emoji="📅" value={monthlyWashes} label="Washes this month" tone="sky" />
+              <HeroMetric icon={Icons.people} value={members.length} label="Members" tone="gold" />
+              <HeroMetric icon={Icons.calendar} value={monthlyWashes} label="Washes this month" tone="sky" />
             </View>
           </View>
         </View>
@@ -451,7 +449,7 @@ export default function OwnerConsoleScreen() {
         <View style={styles.body}>
           {errorMessage ? (
             <View style={styles.errorBanner}>
-              <Text style={styles.errorBannerText}>⚠️ {errorMessage}</Text>
+              <Text style={styles.errorBannerText}>{errorMessage}</Text>
               <Pressable style={styles.errorRetryBtn} onPress={handleRefresh}>
                 <Text style={styles.errorRetryBtnText}>Try Again</Text>
               </Pressable>
@@ -474,7 +472,7 @@ export default function OwnerConsoleScreen() {
           ) : activeSessions.length === 0 ? (
             <View style={styles.calmCard}>
               <View style={styles.calmIconWrap}>
-                <Text style={styles.calmEmoji}>🌿</Text>
+                <NestIcon name={Icons.leaf} size={19} color={W.forest} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.calmTitle}>Laundry room is calm</Text>
@@ -614,7 +612,7 @@ export default function OwnerConsoleScreen() {
           <View style={styles.activityCard}>
             {recentHistory.length === 0 ? (
               <View style={styles.activityEmpty}>
-                <Text style={styles.activityEmptyEmoji}>🫧</Text>
+                <NestIcon name={Icons.clock} size={22} color={W.faint} />
                 <Text style={styles.activityEmptyTitle}>No completed washes yet</Text>
                 <Text style={styles.activityEmptyBody}>
                   Completed resident washes for {property.propertyName} will show up here.
@@ -668,7 +666,7 @@ export default function OwnerConsoleScreen() {
           <View style={styles.teamCard}>
             {members.length === 0 ? (
               <View style={styles.activityEmpty}>
-                <Text style={styles.activityEmptyEmoji}>👥</Text>
+                <NestIcon name={Icons.people} size={22} color={W.faint} />
                 <Text style={styles.activityEmptyTitle}>No members loaded</Text>
                 <Text style={styles.activityEmptyBody}>
                   {adminLoading
@@ -743,19 +741,15 @@ export default function OwnerConsoleScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   scroll: { flex: 1, backgroundColor: W.bg },
   scrollContent: { paddingBottom: TAB_BAR_HEIGHT + 28 },
 
-  // Hero
+  // Header
   hero: {
-    backgroundColor: W.forest,
-    paddingHorizontal: 18,
-    paddingTop: Platform.OS === 'android' ? 8 : 6,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    overflow: 'hidden',
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 8,
     gap: 12,
   },
   heroTop: {
@@ -764,25 +758,25 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  heroUser: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
+  heroUser: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: W.gold,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: W.forest,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.55)',
   },
-  avatarText: { fontSize: 17, fontWeight: '900', color: '#5B3E07' },
-  greeting: { fontSize: 16, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.2 },
-  subGreeting: { fontSize: 11.5, color: 'rgba(255,255,255,0.7)', marginTop: 1, fontWeight: '500' },
+  avatarText: { fontSize: 17, fontWeight: '800', color: W.mint },
+  greeting: { fontSize: 21, fontWeight: '800', color: W.ink, letterSpacing: -0.7 },
+  subGreeting: { fontSize: 11.5, color: W.muted, marginTop: 2, fontWeight: '500' },
   refreshBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -791,79 +785,86 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(159,228,194,0.16)',
-    borderRadius: 12,
+    backgroundColor: W.mintSoft,
+    borderRadius: 10,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: 'rgba(159,228,194,0.28)',
   },
-  roleChipText: { fontSize: 9, fontWeight: '900', color: W.mint, letterSpacing: 1 },
+  roleChipText: { fontSize: 9, fontWeight: '900', color: W.forest, letterSpacing: 0.9 },
   syncPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-    borderRadius: 12,
-    paddingHorizontal: 8,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
+    borderRadius: 10,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     marginLeft: 'auto',
   },
   syncDot: { width: 6, height: 6, borderRadius: 3 },
-  syncText: { fontSize: 10, fontWeight: '700', color: 'rgba(255,255,255,0.88)' },
+  syncText: { fontSize: 10, fontWeight: '700', color: W.muted },
 
   pulseCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 24,
+    backgroundColor: W.surface,
+    borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    overflow: 'hidden',
+    borderColor: W.border,
   },
   pulseTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pulseKicker: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: W.mint,
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: W.forest,
     letterSpacing: 1.4,
-    marginBottom: 3,
+    marginBottom: 4,
   },
-  pulseTitle: { fontSize: 19, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.35 },
-  pulseSub: { fontSize: 11, color: 'rgba(255,255,255,0.66)', marginTop: 2, fontWeight: '500' },
+  pulseTitle: { fontSize: 20, fontWeight: '800', color: W.ink, letterSpacing: -0.5 },
+  pulseSub: { fontSize: 11, color: W.muted, marginTop: 2, fontWeight: '500' },
   occupancyBubble: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: 'rgba(0,0,0,0.18)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.18)',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: W.bg,
+    borderWidth: 1,
+    borderColor: W.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  occupancyValue: { fontSize: 17, fontWeight: '900', color: '#FFFFFF' },
-  occupancyLabel: { fontSize: 8.5, fontWeight: '700', color: 'rgba(255,255,255,0.62)' },
+  occupancyValue: { fontSize: 16, fontWeight: '800', color: W.ink },
+  occupancyLabel: { fontSize: 8.5, fontWeight: '700', color: W.muted },
   metricGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   heroMetric: {
     width: '48.4%',
-    backgroundColor: 'rgba(0,0,0,0.16)',
-    borderRadius: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    backgroundColor: W.bg,
+    borderRadius: 12,
     padding: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+  },
+  heroMetricIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroMetricTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   heroMetricEmoji: { fontSize: 13 },
-  heroMetricValue: { fontSize: 21, fontWeight: '900', letterSpacing: -0.5 },
+  heroMetricValue: { fontSize: 19, fontWeight: '800', letterSpacing: -0.5, lineHeight: 22 },
   heroMetricLabel: {
-    fontSize: 10,
+    fontSize: 9.5,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.65)',
-    marginTop: 2,
-    lineHeight: 14,
+    color: W.muted,
+    marginTop: 1,
+    lineHeight: 13,
   },
 
   // Body
-  body: { backgroundColor: W.bg, paddingHorizontal: 16, paddingTop: 18 },
+  body: { backgroundColor: W.bg, paddingHorizontal: 16, paddingTop: 14 },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -902,9 +903,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     backgroundColor: W.mintSoft,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#CDE8DA',
+    borderColor: '#D2E6DA',
     padding: 14,
     marginBottom: 18,
   },
@@ -923,15 +924,10 @@ const styles = StyleSheet.create({
   sessionList: { gap: 10, marginBottom: 18 },
   sessionCard: {
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: W.border,
     padding: 14,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   sessionTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   sessionAvatar: {
@@ -982,15 +978,10 @@ const styles = StyleSheet.create({
   quickCard: {
     width: '48.3%',
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: W.border,
     padding: 13,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
   quickIcon: {
     width: 36,
@@ -1005,16 +996,11 @@ const styles = StyleSheet.create({
 
   activityCard: {
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: W.border,
     padding: 6,
     marginBottom: 20,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   activityEmpty: { alignItems: 'center', paddingVertical: 22, paddingHorizontal: 16, gap: 4 },
   activityEmptyEmoji: { fontSize: 28 },

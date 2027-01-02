@@ -212,7 +212,6 @@ export default function OwnerToolsScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <View style={styles.stateWrap}>
           <View style={styles.stateCard}>
-            <Text style={styles.stateEmoji}>🔒</Text>
             <Text style={styles.stateTitle}>Owner or Admin Access Required</Text>
             <Text style={styles.stateBody}>
               Only the owner or an admin of {property.propertyName} can manage invite codes and
@@ -388,10 +387,11 @@ export default function OwnerToolsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       {/* Navigation Header */}
       <WorldHeader
+        variant="light"
         title="Owner Tools"
         subtitle={`${property.propertyName} · ${viewerRole}`}
         onBack={() => {
@@ -430,7 +430,7 @@ export default function OwnerToolsScreen() {
       >
         {/* Server-backed banner */}
         <View style={styles.serverBanner}>
-          <Text style={styles.serverBannerTitle}>🛠️ PROPERTY ADMINISTRATION</Text>
+          <Text style={styles.serverBannerTitle}>PROPERTY ADMINISTRATION</Text>
           <Text style={styles.serverBannerBody}>
             Invite codes, memberships, and active washes below are saved to the server for{' '}
             {property.propertyName}. Only owners and admins can see this screen.
@@ -439,7 +439,7 @@ export default function OwnerToolsScreen() {
 
         {error ? (
           <View style={styles.errorBanner}>
-            <Text style={styles.errorBannerText}>⚠️ {error}</Text>
+            <Text style={styles.errorBannerText}>{error}</Text>
             <Pressable
               style={styles.errorRetryBtn}
               onPress={() => loadSnapshot()}
@@ -822,7 +822,7 @@ export default function OwnerToolsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: W.forest,
+    backgroundColor: W.bg,
   },
   stateWrap: {
     flex: 1,

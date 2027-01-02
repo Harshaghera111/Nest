@@ -40,19 +40,19 @@ import {
   getWashLevel,
 } from '@/lib/gamification';
 import {
-  DecorativeBubbles,
   LevelCard,
   LiveDot,
   NestIcon,
   Icons,
   PressableScale,
   worldStyles,
+  type SymbolName,
 } from '@/components/ui/NestWorld';
 
 // ─── Settings row ─────────────────────────────────────────────────────────────
 
 type SettingsRowProps = {
-  icon: string;
+  icon: SymbolName;
   label: string;
   value?: string;
   onPress: () => void;
@@ -76,7 +76,11 @@ function SettingsRow({ icon, label, value, onPress, destructive, badge }: Settin
             destructive && { backgroundColor: W.coralSoft },
           ]}
         >
-          <Text style={styles.settingsIcon}>{icon}</Text>
+          <NestIcon
+            name={icon}
+            size={17}
+            color={destructive ? W.coral : W.forest}
+          />
         </View>
         <Text style={[styles.settingsLabel, destructive && styles.settingsLabelDestructive]}>
           {label}
@@ -174,12 +178,11 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
-        {/* Hero */}
+        {/* Header */}
         <View style={styles.hero}>
-          <DecorativeBubbles tone="dark" />
           <View style={styles.heroTopRow}>
             <Text style={styles.heroTitle}>Profile</Text>
             {property ? (
@@ -189,29 +192,35 @@ export default function ProfileScreen() {
             ) : null}
           </View>
 
-          <View style={styles.avatarContainer}>
-            <View style={styles.avatarRing}>
+          <View style={styles.profileCard}>
+            <View style={styles.avatarContainer}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarInitials}>{initials}</Text>
               </View>
-            </View>
-            <Text style={styles.residentName}>{displayName}</Text>
-            <Text style={styles.residentProperty}>{activePropertyName}</Text>
-            {displayRoom ? (
-              <View style={styles.blockPill}>
-                <Text style={styles.blockPillText}>Room {displayRoom}</Text>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.residentName} numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <Text style={styles.residentProperty} numberOfLines={1}>
+                  {activePropertyName}
+                </Text>
+                {displayRoom ? (
+                  <View style={styles.blockPill}>
+                    <Text style={styles.blockPillText}>Room {displayRoom}</Text>
+                  </View>
+                ) : null}
               </View>
-            ) : null}
-          </View>
+            </View>
 
-          <LevelCard
-            variant="dark"
-            level={level.level}
-            title={level.title}
-            ownWashes={level.ownWashes}
-            progress={level.progress}
-            toNext={level.toNext}
-          />
+            <LevelCard
+              variant="light"
+              level={level.level}
+              title={level.title}
+              ownWashes={level.ownWashes}
+              progress={level.progress}
+              toNext={level.toNext}
+            />
+          </View>
         </View>
 
         <View style={styles.body}>
@@ -280,19 +289,19 @@ export default function ProfileScreen() {
             <Text style={styles.settingsGroupLabel}>LAUNDRY</Text>
             <View style={styles.settingsCard}>
               <SettingsRow
-                icon="🫧"
+                icon={Icons.timer}
                 label="My Sessions"
                 onPress={() => router.push({ pathname: '/session' } as any)}
               />
               <View style={styles.settingsDivider} />
               <SettingsRow
-                icon="📊"
+                icon={Icons.history}
                 label="Usage History"
                 onPress={() => router.push('/profile/history' as any)}
               />
               <View style={styles.settingsDivider} />
               <SettingsRow
-                icon="💨"
+                icon={Icons.wind}
                 label="Drying Reservations"
                 badge="DEMO"
                 onPress={() => router.push({ pathname: '/drying' } as any)}
@@ -305,7 +314,7 @@ export default function ProfileScreen() {
               <Text style={styles.settingsGroupLabel}>MANAGEMENT</Text>
               <View style={styles.settingsCard}>
                 <SettingsRow
-                  icon="🛠️"
+                  icon={Icons.settings}
                   label="Owner Tools"
                   value={property?.role === 'owner' ? 'Owner' : 'Admin'}
                   onPress={() => router.push('/profile/owner-tools' as any)}
@@ -318,14 +327,14 @@ export default function ProfileScreen() {
             <Text style={styles.settingsGroupLabel}>ACCOUNT</Text>
             <View style={styles.settingsCard}>
               <SettingsRow
-                icon="🏠"
+                icon={Icons.home}
                 label="Property"
                 value={activePropertyName}
                 onPress={handlePropertyPress}
               />
               <View style={styles.settingsDivider} />
               <SettingsRow
-                icon="📧"
+                icon={Icons.mail}
                 label="Email"
                 value={profile?.email || 'Not provided'}
                 onPress={() =>
@@ -334,7 +343,7 @@ export default function ProfileScreen() {
               />
               <View style={styles.settingsDivider} />
               <SettingsRow
-                icon="🔔"
+                icon={Icons.bell}
                 label="Notifications"
                 value="Coming soon"
                 onPress={() =>
@@ -346,7 +355,7 @@ export default function ProfileScreen() {
               />
               <View style={styles.settingsDivider} />
               <SettingsRow
-                icon="🌗"
+                icon={Icons.moon}
                 label="Appearance"
                 value="Light"
                 onPress={() =>
@@ -400,14 +409,14 @@ export default function ProfileScreen() {
             <Text style={styles.settingsGroupLabel}>ABOUT</Text>
             <View style={styles.settingsCard}>
               <SettingsRow
-                icon="ℹ️"
+                icon={Icons.info}
                 label="App Version"
                 value="1.0.0"
                 onPress={() => {}}
               />
               <View style={styles.settingsDivider} />
               <SettingsRow
-                icon="📋"
+                icon={Icons.leaf}
                 label="Community Rules"
                 onPress={() =>
                   Alert.alert(
@@ -422,7 +431,7 @@ export default function ProfileScreen() {
           <View style={styles.settingsGroup}>
             <View style={styles.settingsCard}>
               <SettingsRow
-                icon="🚪"
+                icon={Icons.logout}
                 label="Log Out"
                 onPress={() =>
                   Alert.alert(
@@ -449,7 +458,7 @@ export default function ProfileScreen() {
           {/* App info footer */}
           <View style={styles.footer}>
             <View style={styles.footerBadge}>
-              <Text style={styles.footerLogo}>🌿 Nest</Text>
+              <Text style={styles.footerLogo}>Nest</Text>
             </View>
             <Text style={styles.footerVersion}>Version 1.0.0 · Shared Laundry</Text>
             <Text style={styles.footerDisclaimer}>
@@ -466,68 +475,65 @@ export default function ProfileScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   scroll: { flex: 1, backgroundColor: W.bg },
 
-  // Hero
+  // Header
   hero: {
-    backgroundColor: W.forest,
-    paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 24,
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    overflow: 'hidden',
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 6,
   },
   heroTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 14,
+    paddingHorizontal: 4,
   },
-  heroTitle: { fontSize: 20, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
+  heroTitle: { fontSize: 26, fontWeight: '800', color: W.ink, letterSpacing: -0.9 },
   roleChip: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderRadius: 10,
+    backgroundColor: W.mintSoft,
+    borderRadius: 8,
     paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingVertical: 5,
   },
-  roleChipText: { fontSize: 9, fontWeight: '900', color: W.mint, letterSpacing: 1 },
-  avatarContainer: { alignItems: 'center', paddingVertical: 14, gap: 6 },
-  avatarRing: {
-    padding: 3,
-    borderRadius: 42,
-    borderWidth: 2,
-    borderColor: 'rgba(242,193,78,0.65)',
-    backgroundColor: 'rgba(255,255,255,0.12)',
+  roleChipText: { fontSize: 9, fontWeight: '900', color: W.forest, letterSpacing: 0.8 },
+  profileCard: {
+    backgroundColor: W.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: W.border,
+    padding: 16,
+    gap: 14,
   },
+  avatarContainer: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  avatarRing: {},
   avatar: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: W.gold,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: W.forest,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarInitials: { fontSize: 28, fontWeight: '900', color: '#5B3E07' },
-  residentName: { fontSize: 21, fontWeight: '800', color: '#FFFFFF' },
-  residentProperty: { fontSize: 12.5, color: 'rgba(255,255,255,0.7)', fontWeight: '500' },
+  avatarInitials: { fontSize: 22, fontWeight: '800', color: W.mint },
+  residentName: { fontSize: 19, fontWeight: '800', color: W.ink, letterSpacing: -0.3 },
+  residentProperty: { fontSize: 12.5, color: W.muted, fontWeight: '500', marginTop: 2 },
   blockPill: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    marginTop: 2,
+    backgroundColor: W.bg,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginTop: 6,
+    alignSelf: 'flex-start',
   },
-  blockPillText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
+  blockPillText: { fontSize: 10.5, fontWeight: '700', color: W.muted },
 
   // Body
   body: {
     backgroundColor: W.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -18,
-    paddingTop: 18,
+    paddingTop: 12,
     paddingBottom: 36,
   },
 
@@ -541,17 +547,12 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     backgroundColor: W.surface,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: W.border,
     paddingVertical: 14,
     paddingHorizontal: 8,
     alignItems: 'center',
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
   statValue: { fontSize: 24, fontWeight: '900', marginBottom: 3, letterSpacing: -0.5 },
   statLabel: {
@@ -567,24 +568,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: W.forest,
-    borderRadius: 18,
+    backgroundColor: W.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: W.border,
     paddingHorizontal: 16,
     paddingVertical: 14,
     marginHorizontal: 16,
     marginBottom: 18,
     gap: 10,
-    elevation: 3,
-    shadowColor: W.forest,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
   },
   sessionSummaryLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sessionSummaryTitle: { fontSize: 13.5, fontWeight: '800', color: '#FFFFFF' },
+  sessionSummaryTitle: { fontSize: 13.5, fontWeight: '800', color: W.ink },
   sessionSummaryMachine: {
-    fontSize: 12.5,
-    color: W.mint,
+    fontSize: 12,
+    color: W.forest,
     fontWeight: '700',
     flexShrink: 1,
   },
@@ -601,15 +599,10 @@ const styles = StyleSheet.create({
   },
   settingsCard: {
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
   },
   settingsRow: {
     flexDirection: 'row',
@@ -621,10 +614,10 @@ const styles = StyleSheet.create({
   },
   settingsLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
   settingsIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    backgroundColor: W.bg,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },

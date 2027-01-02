@@ -22,7 +22,6 @@ import { StatusBar } from 'expo-status-bar';
 import { NestWorld as W } from '@/constants/theme';
 import { DRYING_SPACES, DryingSpace } from '@/data/mockData';
 import {
-  DecorativeBubbles,
   DemoBanner,
   Icons,
   NestIcon,
@@ -205,16 +204,16 @@ export default function DryingScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
         <WorldHeader
+          variant="light"
           title="Drying Spaces"
           subtitle="Terrace · Demo preview"
-          style={{ backgroundColor: '#1F6E86' }}
           leading={
             <View style={styles.leadingIcon}>
-              <NestIcon name={Icons.wind} size={19} color="#FFFFFF" />
+              <NestIcon name={Icons.wind} size={18} color="#2A7090" />
             </View>
           }
           right={
@@ -224,7 +223,6 @@ export default function DryingScreen() {
           }
         >
           <View style={styles.summaryCard}>
-            <DecorativeBubbles tone="dark" style={{ opacity: 0.4 }} />
             <View style={styles.summaryTop}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.summaryTitle}>
@@ -233,11 +231,11 @@ export default function DryingScreen() {
                 <Text style={styles.summarySub}>Static preview data · not server-backed</Text>
               </View>
               <View style={styles.summaryPills}>
-                <View style={[styles.summaryPill, { backgroundColor: 'rgba(159,228,194,0.22)' }]}>
-                  <Text style={[styles.summaryPillText, { color: W.mint }]}>{free} Free</Text>
+                <View style={[styles.summaryPill, { backgroundColor: W.mintSoft }]}>
+                  <Text style={[styles.summaryPillText, { color: W.forest }]}>{free} Free</Text>
                 </View>
-                <View style={[styles.summaryPill, { backgroundColor: 'rgba(224,122,95,0.24)' }]}>
-                  <Text style={[styles.summaryPillText, { color: '#FFC2B3' }]}>
+                <View style={[styles.summaryPill, { backgroundColor: W.coralSoft }]}>
+                  <Text style={[styles.summaryPillText, { color: '#95412C' }]}>
                     {occupied} Busy
                   </Text>
                 </View>
@@ -245,9 +243,9 @@ export default function DryingScreen() {
             </View>
             <ProgressBar
               progress={total > 0 ? free / total : 0}
-              color={W.mint}
-              trackColor="rgba(255,255,255,0.18)"
-              height={8}
+              color="#4A9DB8"
+              trackColor={W.bgDeep}
+              height={6}
             />
             <Text style={styles.summaryFooter}>{free} of {total} drying spots available in the demo</Text>
           </View>
@@ -335,33 +333,32 @@ export default function DryingScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: '#1F6E86' },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   scroll: { flex: 1, backgroundColor: W.bg },
   leadingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.skySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   demoHeaderChip: {
-    backgroundColor: W.gold,
-    borderRadius: 10,
+    backgroundColor: W.goldSoft,
+    borderRadius: 8,
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  demoHeaderChipText: { fontSize: 9, fontWeight: '900', color: '#5B3E07', letterSpacing: 1 },
+  demoHeaderChipText: { fontSize: 9, fontWeight: '900', color: '#7A560B', letterSpacing: 0.8 },
 
   summaryCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    overflow: 'hidden',
+    borderColor: W.border,
   },
   summaryTop: {
     flexDirection: 'row',
@@ -370,19 +367,16 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
-  summaryTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
-  summarySub: { fontSize: 11, color: 'rgba(255,255,255,0.7)', marginTop: 2 },
+  summaryTitle: { fontSize: 17, fontWeight: '800', color: W.ink, letterSpacing: -0.3 },
+  summarySub: { fontSize: 11, color: W.muted, marginTop: 2 },
   summaryPills: { gap: 4, alignItems: 'flex-end' },
-  summaryPill: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
-  summaryPillText: { fontSize: 10, fontWeight: '800' },
-  summaryFooter: { fontSize: 10.5, color: 'rgba(255,255,255,0.65)', marginTop: 8, fontWeight: '500' },
+  summaryPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  summaryPillText: { fontSize: 10, fontWeight: '700' },
+  summaryFooter: { fontSize: 10.5, color: W.muted, marginTop: 8, fontWeight: '500' },
 
   body: {
     backgroundColor: W.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -18,
-    paddingTop: 20,
+    paddingTop: 18,
     paddingHorizontal: 16,
   },
 
@@ -398,7 +392,7 @@ const styles = StyleSheet.create({
 
   ropeCard: {
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: W.border,
     padding: 14,

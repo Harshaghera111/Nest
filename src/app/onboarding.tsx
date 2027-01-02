@@ -19,6 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { setOnboardingDone } from '@/store/appState';
+import { Icons, NestIcon } from '@/components/ui/NestWorld';
 import { NestWorld as W } from '@/constants/theme';
 
 const { width: SW } = Dimensions.get('window');
@@ -51,7 +52,11 @@ function IllustrationSmarter() {
             </View>
             <View style={[il.drum, { borderColor: i === 0 ? '#9FE4C2' : C.sage }]}>
               <View style={[il.drumInner, { borderColor: i === 0 ? '#9FE4C2' : C.sage + '80' }]}>
-                <Text style={{ fontSize: 18 }}>{i === 0 ? '✓' : '💧'}</Text>
+                <NestIcon
+                  name={i === 0 ? Icons.check : Icons.droplet}
+                  size={18}
+                  color={i === 0 ? '#2E7D5E' : C.green}
+                />
               </View>
             </View>
             <View style={il.machineBase} />
@@ -92,9 +97,9 @@ function IllustrationNoWaiting() {
           <Text style={il.progressLabel}>Wash · Rinse · Spin</Text>
         </View>
       </View>
-      {/* Notification pill */}
+      {/* Status pill */}
       <View style={il.notifPill}>
-        <Text style={il.notifEmoji}>🔔</Text>
+        <NestIcon name={Icons.bell} size={14} color={W.forest} />
         <Text style={il.notifText}>Your laundry is almost done!</Text>
       </View>
     </View>
@@ -472,11 +477,6 @@ const s = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 3,
-    shadowColor: C.green,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
   },
-  nextBtnText: { fontSize: 16, fontWeight: '700', color: C.white },
+  nextBtnText: { fontSize: 15.5, fontWeight: '800', color: C.white },
 });

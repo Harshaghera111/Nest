@@ -25,7 +25,6 @@ import { getActiveSession, Machine, WashCycle } from '@/data/mockData';
 import { usePropertyInventory, useWorkspace } from '@/hooks/useActiveProperty';
 import { startMachineSession, subscribeInventory } from '@/store/inventoryStore';
 import {
-  DecorativeBubbles,
   Icons,
   LiveDot,
   MachinePod,
@@ -36,11 +35,12 @@ import {
   WorldHeader,
   machinePodStatus,
   worldShared,
+  type SymbolName,
 } from '@/components/ui/NestWorld';
 
 // ─── Cycle Selector ───────────────────────────────────────────────────────────
 
-const CYCLE_ICONS = ['⚡', '🌸', '👕', '🧺'];
+const CYCLE_ICONS: SymbolName[] = [Icons.bolt, Icons.droplet, Icons.shirt, Icons.washer];
 
 function CycleSelector({
   cycles,
@@ -73,7 +73,11 @@ function CycleSelector({
           >
             <View style={styles.cycleTopRow}>
               <View style={[styles.cycleIconWrap, isSelected && styles.cycleIconWrapSelected]}>
-                <Text style={styles.cycleIcon}>{CYCLE_ICONS[i] ?? '🫧'}</Text>
+                <NestIcon
+                  name={CYCLE_ICONS[i] ?? Icons.washer}
+                  size={18}
+                  color={isSelected ? W.forest : W.muted}
+                />
               </View>
               {isSelected && (
                 <View style={styles.cycleCheck}>
@@ -107,12 +111,12 @@ function StatusBanner({
 }) {
   if (machine.status === 'available') {
     return (
-      <View style={[styles.statusBanner, { backgroundColor: W.mintSoft, borderColor: '#CDE8DA' }]}>
-        <View style={styles.bannerIcon}>
-          <Text style={styles.bannerEmoji}>✨</Text>
+      <View style={[styles.statusBanner, { backgroundColor: W.mintSoft, borderColor: '#D2E6DA' }]}>
+        <View style={[styles.bannerIcon, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
+          <NestIcon name={Icons.check} size={18} color={W.forest} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.statusBannerTitle, { color: '#1B6B4A' }]}>Ready to use</Text>
+          <Text style={[styles.statusBannerTitle, { color: W.forest }]}>Ready to use</Text>
           <Text style={styles.statusBannerBody}>Pick a cycle below and reserve this machine.</Text>
         </View>
       </View>
@@ -138,12 +142,16 @@ function StatusBanner({
         : 'Wash in progress.';
 
     return (
-      <View style={[styles.statusBanner, { backgroundColor: W.coralSoft, borderColor: '#F1D2C8' }]}>
+      <View style={[styles.statusBanner, { backgroundColor: W.coralSoft, borderColor: '#EED3C9' }]}>
         <View style={[styles.bannerIcon, { backgroundColor: 'rgba(255,255,255,0.65)' }]}>
-          <Text style={styles.bannerEmoji}>{completeAndYours ? '🧺' : '⏳'}</Text>
+          <NestIcon
+            name={completeAndYours ? Icons.shirt : Icons.timer}
+            size={18}
+            color="#9A4934"
+          />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.statusBannerTitle, { color: '#9C4530' }]}>{title}</Text>
+          <Text style={[styles.statusBannerTitle, { color: '#95412C' }]}>{title}</Text>
           <Text style={styles.statusBannerBody}>{body}</Text>
         </View>
       </View>
@@ -151,9 +159,9 @@ function StatusBanner({
   }
 
   return (
-    <View style={[styles.statusBanner, { backgroundColor: '#EEF0EF', borderColor: '#DDE3DF' }]}>
-      <View style={[styles.bannerIcon, { backgroundColor: 'rgba(255,255,255,0.7)' }]}>
-        <Text style={styles.bannerEmoji}>🔧</Text>
+    <View style={[styles.statusBanner, { backgroundColor: '#F0F2F1', borderColor: '#DEE3E0' }]}>
+      <View style={[styles.bannerIcon, { backgroundColor: 'rgba(255,255,255,0.75)' }]}>
+        <NestIcon name={Icons.wrench} size={17} color="#5C6862" />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.statusBannerTitle, { color: '#4E5A54' }]}>Out of service</Text>
@@ -223,7 +231,7 @@ export default function MachineDetailScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🧺"
+          icon={Icons.washer}
           title={message}
           body="Head back to the laundry room to see all available machines."
           actionLabel="Go Back"
@@ -312,10 +320,11 @@ export default function MachineDetailScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.scroll}>
         <WorldHeader
+          variant="light"
           title={machine.label}
           subtitle={`${machine.code ? `${machine.code} · ` : ''}${machine.location}`}
           onBack={() => {
@@ -328,9 +337,8 @@ export default function MachineDetailScreen() {
           onBackLabel="Back to laundry room"
         >
           <View style={styles.podStage}>
-            <DecorativeBubbles tone="dark" style={{ opacity: 0.7 }} />
             <View style={styles.stageFloor} />
-            <MachinePod status={podStatus} size={124} />
+            <MachinePod status={podStatus} size={110} />
             <View style={styles.podStatusPill}>
               {podStatus === 'occupied' && !isComplete ? (
                 <LiveDot color={W.coral} size={6} />
@@ -341,10 +349,10 @@ export default function MachineDetailScreen() {
                     {
                       backgroundColor:
                         podStatus === 'available'
-                          ? W.mint
+                          ? W.forestMid
                           : podStatus === 'occupied'
                             ? W.gold
-                            : 'rgba(255,255,255,0.55)',
+                            : W.faint,
                     },
                   ]}
                 />
@@ -405,9 +413,9 @@ export default function MachineDetailScreen() {
               <Text style={styles.unavailableTitle}>
                 {machine.status === 'occupied'
                   ? isComplete && machine.occupiedBy === 'You'
-                    ? '✅ Your wash cycle is complete'
-                    : '⏳ Machine is currently in use'
-                  : '🔧 Machine is out of service'}
+                    ? 'Your wash cycle is complete'
+                    : 'Machine is currently in use'
+                  : 'Machine is out of service'}
               </Text>
               <Text style={styles.unavailableBody}>
                 {machine.status === 'occupied'
@@ -421,7 +429,7 @@ export default function MachineDetailScreen() {
                   : 'This machine is currently undergoing maintenance. Please use another machine.'}
               </Text>
               <Text style={styles.unavailableDisclaimer}>
-                ⚠️ Availability reflects the app&apos;s server records and does not detect the
+                Availability reflects the app&apos;s server records and does not detect the
                 physical machine. Please check the laundry room in person.
               </Text>
 
@@ -447,7 +455,7 @@ export default function MachineDetailScreen() {
                   </Text>
                 </View>
                 <View style={styles.summaryChip}>
-                  <Text style={styles.summaryChipText}>🫧 {cycleDuration}m</Text>
+                  <Text style={styles.summaryChipText}>{cycleDuration} min</Text>
                 </View>
               </View>
               <PressableScale
@@ -477,47 +485,48 @@ export default function MachineDetailScreen() {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   scroll: { flex: 1, backgroundColor: W.bg },
 
   // Stage
   podStage: {
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingTop: 10,
-    paddingBottom: 6,
+    paddingTop: 18,
+    paddingBottom: 14,
     minHeight: 190,
     position: 'relative',
+    backgroundColor: W.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: W.border,
   },
   stageFloor: {
     position: 'absolute',
     left: 40,
     right: 40,
-    bottom: 46,
-    height: 2,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    bottom: 48,
+    height: 1,
+    backgroundColor: W.border,
     borderRadius: 1,
   },
   podStatusPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: W.bg,
     borderRadius: 14,
     paddingHorizontal: 12,
     paddingVertical: 5,
     marginTop: 12,
   },
   podStatusDot: { width: 7, height: 7, borderRadius: 3.5 },
-  podStatusText: { fontSize: 11, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 },
+  podStatusText: { fontSize: 11, fontWeight: '700', color: W.muted, letterSpacing: 0.3 },
 
   // Body
   body: {
     backgroundColor: W.bg,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    marginTop: -18,
-    paddingTop: 20,
+    paddingTop: 18,
     paddingHorizontal: 16,
   },
 
@@ -526,7 +535,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 14,
     marginBottom: 14,
     borderWidth: 1,
@@ -579,15 +588,10 @@ const styles = StyleSheet.create({
   cycleCard: {
     width: '48.3%',
     backgroundColor: W.surface,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 14,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: W.border,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
   },
   cycleCardSelected: {
     borderColor: W.forest,
@@ -626,7 +630,7 @@ const styles = StyleSheet.create({
   // Unavailable box
   unavailableBox: {
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 1,
     borderColor: W.border,
@@ -672,16 +676,11 @@ const styles = StyleSheet.create({
   summaryChipText: { fontSize: 12, fontWeight: '800', color: W.forest },
   startBtn: {
     backgroundColor: W.forest,
-    borderRadius: 18,
-    paddingVertical: 18,
+    borderRadius: 14,
+    paddingVertical: 16,
     alignItems: 'center',
-    elevation: 4,
-    shadowColor: W.forest,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
   },
-  startBtnText: { fontSize: 16.5, fontWeight: '900', color: '#FFFFFF', letterSpacing: 0.2 },
+  startBtnText: { fontSize: 15.5, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.1 },
   mockNote: {
     fontSize: 11,
     color: W.faint,

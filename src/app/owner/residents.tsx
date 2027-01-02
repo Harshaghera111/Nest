@@ -37,8 +37,6 @@ import {
 } from '@/store/propertyAdminStore';
 import {
   Badge,
-  DecorativeBubbles,
-  FloatingBubbles,
   Icons,
   NestIcon,
   PressableScale,
@@ -152,7 +150,7 @@ export default function OwnerResidentsScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Go Back"
@@ -174,7 +172,7 @@ export default function OwnerResidentsScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🔒"
+          icon={Icons.lock}
           title="Owner or admin access required"
           body={`Only the owner or an admin of ${property.propertyName} can manage residents and invites.`}
           actionLabel="Go to Home"
@@ -306,14 +304,15 @@ export default function OwnerResidentsScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <WorldHeader
+        variant="light"
         title="Residents & Invites"
         subtitle={`${property.propertyName} · ${viewerRole}`}
         leading={
           <View style={styles.leadingIcon}>
-            <NestIcon name={Icons.people} size={19} color="#FFFFFF" />
+            <NestIcon name={Icons.people} size={18} color={W.forest} />
           </View>
         }
         right={
@@ -324,13 +323,11 @@ export default function OwnerResidentsScreen() {
             accessibilityLabel="Refresh residents and invites"
             disabled={refreshing}
           >
-            <NestIcon name={Icons.refresh} size={18} color="#FFFFFF" />
+            <NestIcon name={Icons.refresh} size={17} color={W.ink} />
           </Pressable>
         }
       >
         <View style={styles.headerCard}>
-          <DecorativeBubbles tone="dark" style={{ opacity: 0.5 }} />
-          <FloatingBubbles count={4} tone="dark" />
           <Text style={styles.headerKicker}>YOUR COMMUNITY</Text>
           <Text style={styles.headerTitle}>
             {members.length} {members.length === 1 ? 'member' : 'members'} ·{' '}
@@ -378,7 +375,7 @@ export default function OwnerResidentsScreen() {
       >
         {error ? (
           <View style={styles.errorBanner}>
-            <Text style={styles.errorBannerText}>⚠️ {error}</Text>
+            <Text style={styles.errorBannerText}>{error}</Text>
             <Pressable style={styles.errorRetryBtn} onPress={() => refresh()}>
               <Text style={styles.errorRetryBtnText}>Try Again</Text>
             </Pressable>
@@ -413,7 +410,7 @@ export default function OwnerResidentsScreen() {
                           selected && styles.segmentBtnTextSelected,
                         ]}
                       >
-                        {role === 'resident' ? '🏠 Resident' : '🛡️ Admin'}
+                        {role === 'resident' ? 'Resident' : 'Admin'}
                       </Text>
                     </Pressable>
                   );
@@ -496,7 +493,9 @@ export default function OwnerResidentsScreen() {
             />
             {invites.length === 0 ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyEmoji}>🎟️</Text>
+                <View style={styles.emptyIconWrap}>
+                  <NestIcon name={Icons.ticket} size={20} color={W.forest} />
+                </View>
                 <Text style={styles.emptyTitle}>No invites yet</Text>
                 <Text style={styles.emptyBody}>
                   Generate a code above and share it with residents so they can join{' '}
@@ -581,7 +580,9 @@ export default function OwnerResidentsScreen() {
 
             {members.length === 0 ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyEmoji}>👥</Text>
+                <View style={styles.emptyIconWrap}>
+                  <NestIcon name={Icons.people} size={20} color={W.forest} />
+                </View>
                 <Text style={styles.emptyTitle}>No members found</Text>
                 <Text style={styles.emptyBody}>
                   Invite residents with a code above. Members will appear here once they join.
@@ -589,7 +590,9 @@ export default function OwnerResidentsScreen() {
               </View>
             ) : filteredMembers.length === 0 ? (
               <View style={styles.emptyCard}>
-                <Text style={styles.emptyEmoji}>🔎</Text>
+                <View style={styles.emptyIconWrap}>
+                  <NestIcon name={Icons.search} size={20} color={W.forest} />
+                </View>
                 <Text style={styles.emptyTitle}>No matching members</Text>
                 <Text style={styles.emptyBody}>Try another name, email, or room number.</Text>
               </View>
@@ -681,67 +684,68 @@ export default function OwnerResidentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   leadingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   refreshBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: W.border,
     padding: 14,
-    overflow: 'hidden',
   },
   headerKicker: {
     fontSize: 9,
-    fontWeight: '900',
-    color: W.mint,
+    fontWeight: '800',
+    color: W.forest,
     letterSpacing: 1.4,
     marginBottom: 3,
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: W.ink, letterSpacing: -0.3 },
   headerSub: {
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.68)',
+    color: W.muted,
     marginTop: 3,
     lineHeight: 16,
   },
   headerStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.17)',
+    backgroundColor: W.bg,
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 8,
     marginTop: 12,
   },
   headerStat: { flex: 1, alignItems: 'center' },
-  headerStatValue: { fontSize: 18, fontWeight: '900', color: '#FFFFFF' },
+  headerStatValue: { fontSize: 18, fontWeight: '800', color: W.ink },
   headerStatLabel: {
     fontSize: 9,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.62)',
+    color: W.muted,
     marginTop: 1,
     textAlign: 'center',
   },
   headerStatDivider: {
     width: 1,
     height: 24,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: W.border,
   },
 
   scroll: { flex: 1, backgroundColor: W.bg },
@@ -786,16 +790,11 @@ const styles = StyleSheet.create({
 
   inviteCard: {
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: W.border,
     padding: 14,
     marginBottom: 18,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   fieldLabel: {
     fontSize: 10.5,
@@ -987,6 +986,15 @@ const styles = StyleSheet.create({
     padding: 22,
     alignItems: 'center',
     marginBottom: 18,
+  },
+  emptyIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: W.mintSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
   },
   emptyEmoji: { fontSize: 28, marginBottom: 6 },
   emptyTitle: { fontSize: 14, fontWeight: '800', color: W.ink, marginBottom: 4 },

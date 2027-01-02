@@ -33,18 +33,13 @@ export default function AppTabs() {
           backgroundColor: W.surface,
           borderTopColor: W.border,
           borderTopWidth: StyleSheet.hairlineWidth,
-          elevation: 10,
-          shadowColor: '#0E3528',
-          shadowOffset: { width: 0, height: -3 },
-          shadowOpacity: 0.08,
-          shadowRadius: 10,
           height: Platform.OS === 'ios' ? 88 : 66,
           paddingBottom: Platform.OS === 'ios' ? 26 : 10,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
           fontSize: 10.5,
-          fontWeight: '800',
+          fontWeight: '700',
           letterSpacing: 0.1,
         },
       }}
@@ -92,10 +87,10 @@ export default function AppTabs() {
 const styles = StyleSheet.create({
   iconWrapper: {
     width: 40,
-    height: 30,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 10,
   },
   iconWrapperFocused: {
     backgroundColor: W.mintSoft,

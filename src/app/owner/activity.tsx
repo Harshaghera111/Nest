@@ -90,7 +90,7 @@ export default function OwnerActivityScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Go Back"
@@ -112,7 +112,7 @@ export default function OwnerActivityScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🔒"
+          icon={Icons.lock}
           title="Owner or admin access required"
           body="Only owners and admins can view property activity."
           actionLabel="Go to Home"
@@ -170,21 +170,22 @@ export default function OwnerActivityScreen() {
             {formatTime(item.completedAt)} · {formatDuration(item.totalMinutes)}
           </Text>
         </View>
-        <Badge label="DONE" bg={W.mintSoft} color="#1B6B4A" />
+        <Badge label="DONE" bg={W.mintSoft} color={W.forest} />
       </View>
     );
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <WorldHeader
+        variant="light"
         title="Wash Activity"
         subtitle={`${property.propertyName} · ${history.length} completed`}
         leading={
           <View style={styles.leadingIcon}>
-            <NestIcon name={Icons.chart} size={19} color="#FFFFFF" />
+            <NestIcon name={Icons.chart} size={18} color={W.forest} />
           </View>
         }
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/owner' as any))}
@@ -197,7 +198,7 @@ export default function OwnerActivityScreen() {
             accessibilityLabel="Refresh activity"
             disabled={refreshing || adminRefreshing}
           >
-            <NestIcon name={Icons.refresh} size={18} color="#FFFFFF" />
+            <NestIcon name={Icons.refresh} size={17} color={W.ink} />
           </Pressable>
         }
       >
@@ -238,7 +239,7 @@ export default function OwnerActivityScreen() {
       ) : errorMessage && history.length === 0 ? (
         <View style={styles.center}>
           <StateCard
-            emoji="📊"
+            icon={Icons.chart}
             title="Could not load activity"
             body={errorMessage}
             actionLabel="Try Again"
@@ -263,13 +264,15 @@ export default function OwnerActivityScreen() {
           ListHeaderComponent={
             errorMessage ? (
               <View style={styles.errorBanner}>
-                <Text style={styles.errorBannerText}>⚠️ {errorMessage}</Text>
+                <Text style={styles.errorBannerText}>{errorMessage}</Text>
               </View>
             ) : undefined
           }
           ListEmptyComponent={
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyEmoji}>🫧</Text>
+              <View style={styles.emptyIconWrap}>
+                <NestIcon name={Icons.clock} size={20} color={W.forest} />
+              </View>
               <Text style={styles.emptyTitle}>No completed washes yet</Text>
               <Text style={styles.emptyBody}>
                 Completed resident washes for {property.propertyName} will show up here. Sessions
@@ -290,53 +293,55 @@ export default function OwnerActivityScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   leadingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   refreshBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: W.border,
     padding: 14,
   },
   headerKicker: {
     fontSize: 9,
-    fontWeight: '900',
-    color: W.mint,
+    fontWeight: '800',
+    color: W.forest,
     letterSpacing: 1.4,
     marginBottom: 8,
   },
   headerStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.17)',
+    backgroundColor: W.bg,
     borderRadius: 14,
     paddingVertical: 10,
   },
   headerStat: { flex: 1, alignItems: 'center' },
-  headerStatValue: { fontSize: 19, fontWeight: '900', color: '#FFFFFF' },
+  headerStatValue: { fontSize: 19, fontWeight: '800', color: W.ink },
   headerStatLabel: {
     fontSize: 9,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.62)',
+    color: W.muted,
     marginTop: 1,
   },
-  headerStatDivider: { width: 1, height: 24, backgroundColor: 'rgba(255,255,255,0.14)' },
+  headerStatDivider: { width: 1, height: 24, backgroundColor: W.border },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -361,15 +366,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: W.surface,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: W.border,
     padding: 12,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 5,
-    elevation: 1,
   },
   rowAvatar: {
     width: 38,
@@ -384,12 +384,21 @@ const styles = StyleSheet.create({
   rowDate: { fontSize: 10, fontWeight: '600', color: W.faint, marginTop: 2 },
   emptyCard: {
     backgroundColor: W.surface,
-    borderRadius: 22,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: W.border,
     padding: 24,
     alignItems: 'center',
     marginTop: 10,
+  },
+  emptyIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: W.mintSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
   },
   emptyEmoji: { fontSize: 32, marginBottom: 8 },
   emptyTitle: { fontSize: 15, fontWeight: '800', color: W.ink, marginBottom: 5 },

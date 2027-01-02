@@ -19,7 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 
 import { FormField, PrimaryButton } from '@/components/ui/FormField';
-import { DecorativeBubbles } from '@/components/ui/NestWorld';
+import { BrandMark, DecorativeBubbles } from '@/components/ui/NestWorld';
 import { NestWorld as W } from '@/constants/theme';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { sendPasswordResetEmail, signInWithEmail } from '@/store/authStore';
@@ -103,11 +103,8 @@ export default function LoginScreen() {
           {/* Logo */}
           <View style={s.logoArea}>
             <View style={s.logoCard}>
-              <DecorativeBubbles tone="dark" />
-              <View style={s.logoCircle}>
-                <Text style={s.logoLeaf}>🌿</Text>
-              </View>
-              <Text style={s.appName}>Nest</Text>
+              <DecorativeBubbles tone="light" />
+              <BrandMark />
               <Text style={s.appTagline}>Shared laundry, sorted.</Text>
             </View>
           </View>
@@ -196,13 +193,16 @@ const s = StyleSheet.create({
   logoArea: { alignItems: 'center', marginBottom: 28 },
   logoCard: {
     width: '100%',
-    borderRadius: 26,
-    backgroundColor: W.forest,
-    paddingVertical: 24,
+    borderRadius: 18,
+    backgroundColor: W.surface,
+    borderWidth: 1,
+    borderColor: W.border,
+    paddingVertical: 18,
     paddingHorizontal: 20,
     alignItems: 'center',
     overflow: 'hidden',
     marginBottom: 4,
+    gap: 4,
   },
   logoCircle: {
     width: 62,
@@ -219,7 +219,7 @@ const s = StyleSheet.create({
   appName: { fontSize: 22, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
   appTagline: {
     fontSize: 11.5,
-    color: 'rgba(255,255,255,0.72)',
+    color: W.muted,
     fontWeight: '600',
     marginTop: 2,
   },

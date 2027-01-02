@@ -87,42 +87,43 @@ export const NestColors = {
 export type NestColor = keyof typeof NestColors;
 
 /**
- * Phase 5 visual language — "Nest Laundry World".
- * Warm cream surfaces, deep forest control decks, mint/sage status cues,
- * coral for busy pods, and gold for rewards/coming-soon moments.
+ * Phase 6 visual language — "Nest, quietly considered".
+ * A refined hospitality palette: warm paper, deep pine, soft sage, ochre
+ * accents and clay for attention states. Built for calm, legible utility
+ * instead of noisy decoration.
  */
 export const NestWorld = {
-  bg: '#F7F3EC',
-  bgDeep: '#EFE9DF',
+  bg: '#F4F0E7',
+  bgDeep: '#EAE4D7',
   surface: '#FFFFFF',
-  surfaceWarm: '#FFF9EE',
-  forest: '#174D3A',
-  forestDeep: '#0E3528',
-  forestMid: '#1F6149',
-  mint: '#9FE4C2',
-  mintSoft: '#E4F4EC',
-  sage: '#A8C5AE',
-  sageSoft: '#E8F1EB',
-  gold: '#F2C14E',
-  goldSoft: '#FBF1D6',
-  coral: '#E07A5F',
-  coralSoft: '#FAE8E6',
-  sky: '#8ED1E3',
-  skySoft: '#E4F0F5',
-  ink: '#111E18',
-  muted: '#6B7F74',
-  faint: '#93A69B',
-  border: '#E8E2D9',
-  borderGreen: '#D7E4DB',
-  // Cozy room scene surfaces
-  wall: '#FBF1DF',
-  wallShade: '#F1E1C8',
-  floor: '#E9D6BC',
-  wood: '#C99A6B',
-  woodDark: '#9C6B43',
-  rug: '#F3C9B8',
-  lavender: '#9C8CD9',
-  lavenderSoft: '#EFEBFA',
-  peach: '#F6B896',
-  peachSoft: '#FDEDE3',
+  surfaceWarm: '#FBF8F1',
+  forest: '#123D30',
+  forestDeep: '#0B2A20',
+  forestMid: '#1A5542',
+  mint: '#BCE3CD',
+  mintSoft: '#E8F4ED',
+  sage: '#A7BFAE',
+  sageSoft: '#EDF4EF',
+  gold: '#D8A84E',
+  goldSoft: '#FBF1DD',
+  coral: '#C96F55',
+  coralSoft: '#F9EBE6',
+  sky: '#7EB6C7',
+  skySoft: '#EAF3F6',
+  ink: '#17241E',
+  muted: '#637268',
+  faint: '#8A978E',
+  border: '#E3DCD0',
+  borderGreen: '#D4E2D8',
+  // Refined room scene surfaces
+  wall: '#EEE6D7',
+  wallShade: '#E2D7C5',
+  floor: '#D9CDBB',
+  wood: '#B88F63',
+  woodDark: '#84603C',
+  rug: '#E7C5B5',
+  lavender: '#8E7FC9',
+  lavenderSoft: '#F0EDFA',
+  peach: '#E8B294',
+  peachSoft: '#FCEEE5',
 } as const;

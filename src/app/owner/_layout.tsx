@@ -19,7 +19,7 @@ import {
 import OwnerTabs from '@/components/owner-tabs';
 import { useWorkspace } from '@/hooks/useActiveProperty';
 import { NestWorld as W } from '@/constants/theme';
-import { StateCard, worldShared } from '@/components/ui/NestWorld';
+import { Icons, StateCard, worldShared } from '@/components/ui/NestWorld';
 import { refreshWorkspace } from '@/store/workspaceStore';
 
 export default function OwnerLayout() {
@@ -42,7 +42,7 @@ export default function OwnerLayout() {
       return (
         <View style={worldShared.stateWrap}>
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Try Again"

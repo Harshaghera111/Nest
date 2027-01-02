@@ -30,8 +30,6 @@ import { NestWorld as W } from '@/constants/theme';
 import {
   Badge,
   CozyRoomStage,
-  DecorativeBubbles,
-  FloatingBubbles,
   Icons,
   NestIcon,
   PressableScale,
@@ -92,7 +90,7 @@ export default function OwnerMachinesScreen() {
         <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
           <StatusBar style="dark" />
           <StateCard
-            emoji="🏠"
+            icon={Icons.home}
             title="Could not load your property"
             body={workspace.error || 'Please check your connection and try again.'}
             actionLabel="Try Again"
@@ -114,7 +112,7 @@ export default function OwnerMachinesScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🔒"
+          icon={Icons.lock}
           title="Owner or admin access required"
           body={`Only the owner or an admin of ${property.propertyName} can manage machines.`}
           actionLabel="Go to Home"
@@ -129,7 +127,7 @@ export default function OwnerMachinesScreen() {
       <SafeAreaView style={worldShared.stateWrap} edges={['top']}>
         <StatusBar style="dark" />
         <StateCard
-          emoji="🧺"
+          icon={Icons.washer}
           title="Could not load machines"
           body={inventoryError || 'Please check your connection and try again.'}
           actionLabel="Try Again"
@@ -237,14 +235,15 @@ export default function OwnerMachinesScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
 
       <WorldHeader
+        variant="light"
         title="Machines"
         subtitle={`${property.propertyName} · ${machines.length} total`}
         leading={
           <View style={styles.leadingIcon}>
-            <NestIcon name={Icons.washer} size={19} color="#FFFFFF" />
+            <NestIcon name={Icons.washer} size={18} color={W.forest} />
           </View>
         }
         right={
@@ -254,14 +253,12 @@ export default function OwnerMachinesScreen() {
             accessibilityRole="button"
             accessibilityLabel="Add new machine"
           >
-            <NestIcon name={Icons.plus} size={16} color={W.forestDeep} />
+            <NestIcon name={Icons.plus} size={15} color="#FFFFFF" />
             <Text style={styles.addNavBtnText}>Add</Text>
           </Pressable>
         }
       >
         <View style={styles.headerCard}>
-          <DecorativeBubbles tone="dark" style={{ opacity: 0.5 }} />
-          <FloatingBubbles count={3} tone="dark" />
           <Text style={styles.headerKicker}>LAUNDRY ROOM INVENTORY</Text>
           <Text style={styles.headerTitle}>
             {machines.length === 0
@@ -270,19 +267,17 @@ export default function OwnerMachinesScreen() {
           </Text>
           <View style={styles.headerStats}>
             <View style={styles.headerStat}>
-              <Text style={[styles.headerStatValue, { color: W.mint }]}>{free}</Text>
+              <Text style={[styles.headerStatValue, { color: W.forest }]}>{free}</Text>
               <Text style={styles.headerStatLabel}>Free</Text>
             </View>
             <View style={styles.headerStatDivider} />
             <View style={styles.headerStat}>
-              <Text style={[styles.headerStatValue, { color: '#FFC0AE' }]}>{busy}</Text>
+              <Text style={[styles.headerStatValue, { color: '#95412C' }]}>{busy}</Text>
               <Text style={styles.headerStatLabel}>In use</Text>
             </View>
             <View style={styles.headerStatDivider} />
             <View style={styles.headerStat}>
-              <Text style={[styles.headerStatValue, { color: 'rgba(255,255,255,0.72)' }]}>
-                {service}
-              </Text>
+              <Text style={[styles.headerStatValue, { color: W.muted }]}>{service}</Text>
               <Text style={styles.headerStatLabel}>Service</Text>
             </View>
           </View>
@@ -303,7 +298,7 @@ export default function OwnerMachinesScreen() {
         }
       >
         <View style={styles.notice}>
-          <Text style={styles.noticeIcon}>🛠️</Text>
+          <NestIcon name={Icons.wrench} size={15} color={W.forest} />
           <Text style={styles.noticeText}>
             Changes save to Supabase for {property.propertyName} and are visible to every resident.
             Machines with an active wash cannot be removed or taken out of service.
@@ -336,7 +331,9 @@ export default function OwnerMachinesScreen() {
           </View>
         ) : machines.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyEmoji}>📦</Text>
+            <View style={styles.emptyIconWrap}>
+              <NestIcon name={Icons.washer} size={20} color={W.forest} />
+            </View>
             <Text style={styles.emptyTitle}>No machines registered</Text>
             <Text style={styles.emptyBody}>
               This property has zero washing machines. Add the first machine to get started.
@@ -364,7 +361,7 @@ export default function OwnerMachinesScreen() {
                   </View>
 
                   <View style={styles.machineMetaRow}>
-                    <Text style={styles.machineMetaText}>📍 {machine.location}</Text>
+                    <Text style={styles.machineMetaText}>{machine.location}</Text>
                     <View style={styles.metaDot} />
                     <Text style={styles.machineMetaText} numberOfLines={1}>
                       {machine.slotId ? `Room slot ${machine.slotId}` : 'Annex (list only)'}
@@ -433,7 +430,7 @@ export default function OwnerMachinesScreen() {
             <ScrollView showsVerticalScrollIndicator={false} style={styles.modalFormScroll}>
               {formError ? (
                 <View style={styles.formErrorBox}>
-                  <Text style={styles.formErrorText}>⚠️ {formError}</Text>
+                  <Text style={styles.formErrorText}>{formError}</Text>
                 </View>
               ) : null}
 
@@ -622,12 +619,12 @@ export default function OwnerMachinesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: W.forest },
+  safeArea: { flex: 1, backgroundColor: W.bg },
   leadingIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: W.mintSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -635,45 +632,44 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: W.mint,
-    borderRadius: 14,
+    backgroundColor: W.forest,
+    borderRadius: 12,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 9,
   },
-  addNavBtnText: { fontSize: 12.5, fontWeight: '900', color: W.forestDeep },
+  addNavBtnText: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
   headerCard: {
-    backgroundColor: 'rgba(255,255,255,0.11)',
-    borderRadius: 22,
+    backgroundColor: W.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
+    borderColor: W.border,
     padding: 14,
-    overflow: 'hidden',
   },
   headerKicker: {
     fontSize: 9,
-    fontWeight: '900',
-    color: W.mint,
+    fontWeight: '800',
+    color: W.forest,
     letterSpacing: 1.4,
     marginBottom: 3,
   },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF', letterSpacing: -0.3 },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: W.ink, letterSpacing: -0.3 },
   headerStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.17)',
+    backgroundColor: W.bg,
     borderRadius: 14,
     paddingVertical: 10,
     marginTop: 12,
   },
   headerStat: { flex: 1, alignItems: 'center' },
-  headerStatValue: { fontSize: 18, fontWeight: '900', color: '#FFFFFF' },
+  headerStatValue: { fontSize: 18, fontWeight: '800' },
   headerStatLabel: {
     fontSize: 9,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.62)',
+    color: W.muted,
     marginTop: 1,
   },
-  headerStatDivider: { width: 1, height: 24, backgroundColor: 'rgba(255,255,255,0.14)' },
+  headerStatDivider: { width: 1, height: 24, backgroundColor: W.border },
   scroll: { flex: 1, backgroundColor: W.bg },
   scrollContent: {
     paddingHorizontal: 16,
@@ -684,9 +680,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 9,
     backgroundColor: W.mintSoft,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#CDE8DA',
+    borderColor: '#D2E6DA',
     padding: 12,
     marginBottom: 18,
   },
@@ -706,11 +702,20 @@ const styles = StyleSheet.create({
   loadingText: { fontSize: 12.5, color: W.muted, fontWeight: '600' },
   emptyCard: {
     backgroundColor: W.surface,
-    borderRadius: 20,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: W.border,
     padding: 24,
     alignItems: 'center',
+  },
+  emptyIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: W.mintSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
   },
   emptyEmoji: { fontSize: 30, marginBottom: 6 },
   emptyTitle: { fontSize: 14.5, fontWeight: '800', color: W.ink, marginBottom: 4 },
@@ -731,15 +736,10 @@ const styles = StyleSheet.create({
   list: { gap: 11 },
   machineCard: {
     backgroundColor: W.surface,
-    borderRadius: 19,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: W.border,
     padding: 13,
-    shadowColor: '#0E3528',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
   },
   machineTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   machineName: { fontSize: 15, fontWeight: '800', color: W.ink },
